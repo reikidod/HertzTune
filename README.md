@@ -10,21 +10,23 @@ Early development — **not a production optimizer yet**. The first milestone es
 
 ## Distribution
 
-Two equivalent release artifacts are planned:
+Each GitHub Release is planned to contain two equivalent versions:
 
-- `HertzTune-Portable-x64.exe` — standalone executable.
-- `HertzTune-Setup-x64.exe` — Inno Setup installer wrapping the same application binary.
+- `HertzTune-Portable-x64.zip` — extract and run `HertzTune.exe`; a marker file makes the application keep its data in the extracted folder.
+- `HertzTune-Setup-x64.exe` — Inno Setup installer; application data is stored in the user's AppData directory.
 
-The installer and portable build will use the same source and feature set.
+Both packages contain the same application binary and feature set.
 
 ## Safety model
 
-- Every supported registry change must capture the previous value before writing.
-- Rollback restores the exact previous registry type and data, or deletes the value if it did not exist.
-- A failed write must not be reported as successful.
-- High-risk security changes (Defender, Firewall, VBS/HVCI, Windows Update, BCD) are deliberately excluded from the initial milestone.
+- The application requests administrator privileges at startup.
+- Every supported registry change captures the previous value before writing.
+- Rollback restores the previous registry type and raw bytes, or deletes the value if it did not exist.
+- The write is read back and checked before it is reported as successful.
+- Unsupported original registry types are rejected rather than overwritten.
+- High-risk security changes (Defender, Firewall, VBS/HVCI, Windows Update, BCD) are excluded from the initial milestone.
 - Restore points are supplemental; they are not a substitute for per-operation backups.
-- Run elevated only when a requested operation actually requires it. The UI can inspect permissions and explain elevation needs.
+- Changes are not guaranteed to improve FPS or latency; results must be measured on the target PC.
 
 ## Build
 
@@ -33,12 +35,12 @@ On Windows with the stable MSVC Rust toolchain:
 ```powershell
 rustup target add x86_64-pc-windows-msvc
 cargo build --release --target x86_64-pc-windows-msvc
-cargo test
+cargo test --target x86_64-pc-windows-msvc
 ```
 
 ## Current scope
 
-The initial UI contains a dashboard, tuning catalog, operation history, and safety information. Registry-backed options are user-level preferences and game capture settings; they are reversible but are not advertised as guaranteed FPS optimizations.
+The initial UI contains a dashboard, tuning catalog, operation history, and first-run safety acknowledgement. The first ten catalog entries modify user-level gaming, mouse, desktop, and accessibility settings. They are reversible preferences, not guaranteed FPS optimizations.
 
 ## License
 

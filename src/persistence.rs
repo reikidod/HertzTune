@@ -32,9 +32,20 @@ pub struct HistoryEntry {
 }
 
 pub fn data_dir() -> Result<PathBuf, StoreError> {
-    let base = directories::ProjectDirs::from("com", "HertzTune", "HertzTune")
-        .ok_or(StoreError::NoDataDir)?;
-    let dir = base.data_dir().to_path_buf();
+    let portable_dir = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(|parent| parent.to_path_buf()))
+        .filter(|parent| parent.join("portable.mode").is_file())
+        .map(|parent| parent.join("HertzTuneData"));
+
+    let dir = if let Some(portable_dir) = portable_dir {
+        portable_dir
+    } else {
+        directories::ProjectDirs::from("com", "HertzTune", "HertzTune")
+            .ok_or(StoreError::NoDataDir)?
+            .data_dir()
+            .to_path_buf()
+    };
     fs::create_dir_all(dir.join("backups"))?;
     fs::create_dir_all(dir.join("history"))?;
     Ok(dir)
