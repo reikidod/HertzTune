@@ -15,7 +15,7 @@ ArchitecturesInstallIn64BitMode=x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-SetupIconFile=..\\assets\\hertztune.ico
+SetupIconFile=..\assets\hertztune.ico
 UninstallDisplayIcon={app}\{#AppExe}
 PrivilegesRequired=admin
 
