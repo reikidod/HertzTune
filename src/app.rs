@@ -1,5 +1,6 @@
 use crate::{engine, model::{self, Category, Tweak}, persistence};
 use eframe::egui;
+use crate::monitor::SystemMonitor;
 
 #[derive(PartialEq)]
 enum Page { Home, Tweaks, History, Settings }
@@ -12,6 +13,7 @@ pub struct HertzTuneApp {
     confirm_id: Option<String>,
     risk_acknowledged: bool,
     risk_checked: bool,
+    monitor: SystemMonitor,
 }
 
 impl HertzTuneApp {
@@ -25,6 +27,7 @@ impl HertzTuneApp {
             confirm_id: None,
             risk_acknowledged: config.risk_acknowledged,
             risk_checked: false,
+            monitor: SystemMonitor::new(),
         }
     }
     fn disclaimer(&mut self, ui: &mut egui::Ui) {
@@ -112,10 +115,12 @@ impl HertzTuneApp {
         kicker(ui,"CURRENT WORKSPACE");
         ui.add_space(8.0);
         ui.columns(3,|c|{
-            metric(&mut c[0],"10","ПАРАМЕТРОВ","в текущем каталоге");
-            metric(&mut c[1],"01","РЕЖИМ","ручное подтверждение");
-            metric(&mut c[2],"100%","ПРОЗРАЧНОСТЬ","описание и история");
+            metric(&mut c[0],&self.monitor.cpu_label(),"CPU LOAD","общая загрузка процессора");
+            metric(&mut c[1],&self.monitor.memory_label(),"RAM USED","занято системной памяти");
+            metric(&mut c[2],&format!("{} логических",self.monitor.logical_cores()),"CPU THREADS","обнаружено системой");
         });
+        ui.add_space(8.0);
+        ui.label(egui::RichText::new(self.monitor.os_label()).size(10.0).color(egui::Color32::from_rgb(112,119,130)));
         ui.add_space(18.0);
         kicker(ui,"WORKFLOW");
         ui.add_space(8.0);
