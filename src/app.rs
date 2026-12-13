@@ -120,7 +120,7 @@ impl HertzTuneApp {
         kicker(ui,"WORKFLOW");
         ui.add_space(8.0);
         ui.horizontal(|ui|{
-            step(&mut ui.child_ui(ui.available_rect_before_wrap(),egui::Layout::left_to_right(egui::Align::Min),ui.style().clone()),"01","Диагностика","Исходное состояние");
+            step(ui,"01","Диагностика","Исходное состояние");
             step(ui,"02","Настройка","Точечные изменения");
             step(ui,"03","Проверка","Результат и откат");
         });
