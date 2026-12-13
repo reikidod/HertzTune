@@ -1,15 +1,15 @@
 (() => {
-  const toggle = document.querySelector(".menu-toggle");
-  const nav = document.querySelector(".nav-links");
-  if (!toggle || !nav) return;
-  toggle.addEventListener("click", () => {
-    const open = nav.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", String(open));
+  const button = document.querySelector(".menu-toggle");
+  const navigation = document.querySelector(".navigation");
+  if (!button || !navigation) return;
+  button.addEventListener("click", () => {
+    const isOpen = navigation.classList.toggle("open");
+    button.setAttribute("aria-expanded", String(isOpen));
   });
-  nav.querySelectorAll("a").forEach((link) => {
+  navigation.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
-      nav.classList.remove("open");
-      toggle.setAttribute("aria-expanded", "false");
+      navigation.classList.remove("open");
+      button.setAttribute("aria-expanded", "false");
     });
   });
 })();
