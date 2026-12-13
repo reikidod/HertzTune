@@ -102,6 +102,40 @@ pub fn apply(tweak: &Tweak) -> Result<(), TweakError> {
     Ok(())
 }
 
+
+#[cfg(windows)]
+pub fn is_applied(tweak: &Tweak) -> Result<bool, TweakError> {
+    use winreg::enums::{HKEY_CURRENT_USER, RegType};
+    use winreg::RegKey;
+    let Some(record) = persistence::load_backup(tweak.id)
+        .map_err(|e| TweakError::Backup(e.to_string()))? else {
+        return Ok(false);
+    };
+    let root = RegKey::predef(HKEY_CURRENT_USER);
+    let key = root.open_subkey_with_flags(&record.key_path, winreg::enums::KEY_READ)
+        .map_err(|e| TweakError::Registry(e.to_string()))?;
+    let matches = match tweak.value_type {
+        ValueType::String => key.get_value::<String, _>(&record.value_name)
+            .map(|value| value == record.applied_value)
+            .map_err(|e| TweakError::Registry(e.to_string()))?,
+        ValueType::Dword => key.get_value::<u32, _>(&record.value_name)
+            .map(|value| value.to_string() == record.applied_value)
+            .map_err(|e| TweakError::Registry(e.to_string()))?,
+    };
+    let raw = key.get_raw_value(&record.value_name)
+        .map_err(|e| TweakError::Registry(e.to_string()))?;
+    let expected_type = match tweak.value_type {
+        ValueType::String => RegType::REG_SZ,
+        ValueType::Dword => RegType::REG_DWORD,
+    };
+    Ok(matches && raw.vtype == expected_type)
+}
+
+#[cfg(not(windows))]
+pub fn is_applied(_: &Tweak) -> Result<bool, TweakError> {
+    Err(TweakError::Unsupported)
+}
+
 #[cfg(not(windows))]
 pub fn apply(_: &Tweak) -> Result<(), TweakError> {
     Err(TweakError::Unsupported)
