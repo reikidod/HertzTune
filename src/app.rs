@@ -95,7 +95,7 @@ impl HertzTuneApp {
         ui.heading(egui::RichText::new("Контроль над\nпроизводительностью.").size(34.0).strong().color(egui::Color32::from_rgb(241,243,246)));
         ui.label(egui::RichText::new("Диагностика, точечная настройка и проверяемые изменения Windows.").size(13.0).color(egui::Color32::from_rgb(160,165,174)));
         ui.add_space(20.0);
-        egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0,egui::Color32::from_rgb(48,91,143))).inner_margin(egui::Margin::same(18)).show(ui,|ui|{
+        egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(48,91,143))).inner_margin(egui::Margin::same(18)).show(ui,|ui|{
             kicker(ui,"PERFORMANCE PROFILE");
             ui.add_space(5.0);
             ui.horizontal(|ui|{
@@ -146,7 +146,7 @@ impl HertzTuneApp {
             for tweak in list{
                 let has_backup=matches!(persistence::load_backup(tweak.id),Ok(Some(_)));
                 let is_applied=matches!(engine::is_applied(&tweak),Ok(true));
-                egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0,egui::Color32::from_rgb(48,52,61))).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
+                egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(48,52,61))).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
                     ui.horizontal(|ui|{
                         ui.vertical(|ui|{
                             ui.label(egui::RichText::new(tweak.name).strong().size(14.0).color(egui::Color32::from_rgb(241,243,246)));
@@ -229,7 +229,7 @@ impl eframe::App for HertzTuneApp {
 }
 fn kicker(ui:&mut egui::Ui,text:&str){ui.label(egui::RichText::new(text).size(8.5).strong().color(egui::Color32::from_rgb(62,145,255)));}
 fn metric(ui:&mut egui::Ui,value:&str,title:&str,detail:&str){
-    egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0,egui::Color32::from_rgb(53,59,51))).inner_margin(egui::Margin::same(13)).show(ui,|ui|{
+    egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(53,59,51))).inner_margin(egui::Margin::same(13)).show(ui,|ui|{
         ui.label(egui::RichText::new(value).size(27.0).strong().color(egui::Color32::from_rgb(62,145,255)));
         ui.label(egui::RichText::new(title).size(8.0).strong().color(egui::Color32::from_rgb(220,224,232)));
         ui.label(egui::RichText::new(detail).size(9.0).color(egui::Color32::from_rgb(112,119,130)));
@@ -253,6 +253,6 @@ pub fn configure_theme(ctx:&egui::Context){
     v.widgets.hovered.bg_fill=egui::Color32::from_rgb(38,70,108);
     v.widgets.active.bg_fill=egui::Color32::from_rgb(22,119,255);
     v.selection.bg_fill=egui::Color32::from_rgb(22,119,255);
-    v.window_stroke=egui::Stroke::new(1.0,egui::Color32::from_rgb(48,52,61));
+    v.window_stroke=egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(48,52,61));
     ctx.set_visuals(v);
 }
