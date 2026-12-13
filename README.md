@@ -1,51 +1,142 @@
+<div align="center">
+
+<img src="assets/hertztune.ico" width="104" height="104" alt="HertzTune">
+
 # HertzTune
 
-**Windows Performance & Latency Toolkit**
+### Windows Performance & Latency Toolkit
 
-![HertzTune application icon](assets/hertztune.ico)
+**Настраивай осознанно. Измеряй результат. Контролируй каждое изменение.**
 
-The application, executable, installer and shortcuts use the exact icon supplied for HertzTune. No alternative logo or generated mark is used.
+[Сайт проекта](https://reikidod.github.io/HertzTune/) · [Скачать](https://github.com/reikidod/HertzTune/releases/latest) · [Сообщить об ошибке](https://github.com/reikidod/HertzTune/issues)
 
-HertzTune is a Rust-based Windows 10/11 utility focused on transparent system tuning, measurement, and reliable rollback.
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-1683ff?style=flat-square)
+![Rust](https://img.shields.io/badge/Rust-stable-orange?style=flat-square)
+![Architecture](https://img.shields.io/badge/Architecture-x64-6875f5?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-2ea66b?style=flat-square)
 
-## Project status
+</div>
 
-Early development — **not a production optimizer yet**. The first milestone establishes the desktop shell, a reversible registry-tweak engine, local backups, operation history, and Windows x64 CI. No FPS or latency improvement is promised without repeatable measurements.
+---
 
-## Distribution
+## О проекте
 
-Each GitHub Release is planned to contain two equivalent versions:
+HertzTune — настольная утилита для управления отдельными настройками Windows. Проект развивается на Rust и ориентирован на понятные изменения системы, сохранение исходных параметров и возможность отката.
 
-- `HertzTune-Portable-x64.zip` — extract and run `HertzTune.exe`; a marker file makes the application keep its data in the extracted folder.
-- `HertzTune-Setup-x64.exe` — Inno Setup installer; application data is stored in the user's AppData directory.
+Мы не считаем количество переключателей показателем качества оптимизатора. У каждой настройки должны быть объяснение, понятный риск и корректный способ вернуть прежнее состояние.
 
-Both packages contain the same application binary and feature set.
+> **Статус:** ранняя разработка. HertzTune пока не является готовым универсальным оптимизатором и не гарантирует прирост FPS или снижение задержки.
 
-## Safety model
+## Что уже реализовано
 
-- The application requests administrator privileges at startup.
-- Every supported registry change captures the previous value before writing.
-- Rollback restores the previous registry type and raw bytes, or deletes the value if it did not exist.
-- The write is read back and checked before it is reported as successful.
-- Unsupported original registry types are rejected rather than overwritten.
-- High-risk security changes (Defender, Firewall, VBS/HVCI, Windows Update, BCD) are excluded from the initial milestone.
-- Restore points are supplemental; they are not a substitute for per-operation backups.
-- Changes are not guaranteed to improve FPS or latency; results must be measured on the target PC.
+| Возможность | Текущее состояние |
+| --- | --- |
+| Настольный интерфейс на egui | Реализован |
+| Каталог из 10 пользовательских настроек Windows | Реализован |
+| Резервирование изменяемых значений реестра | Реализовано |
+| Восстановление исходного типа и значения реестра | Реализовано для поддерживаемых типов |
+| Проверка записанного значения | Реализована в движке изменения |
+| История операций | Реализована |
+| Предупреждение при первом запуске | Реализовано |
+| Сборка Windows x64 в GitHub Actions | Настроена |
+| Portable ZIP и установщик | Подготовлены в release workflow; проверяйте наличие в конкретном релизе |
 
-## Build
+### Каталог настроек
 
-On Windows with the stable MSVC Rust toolchain:
+Текущие параметры относятся к четырём группам:
+
+- **Игры:** пользовательские параметры Game DVR и Game Mode.
+- **Ввод:** ускорение мыши и связанные пороги.
+- **Windows:** задержка открытия меню и анимация окон.
+- **Специальные возможности:** сочетание клавиш залипания.
+
+Эти настройки меняют пользовательские предпочтения Windows. Они не являются универсальными способами увеличить производительность.
+
+## Безопасность и откат
+
+Перед изменением поддерживаемого параметра HertzTune сохраняет его исходное состояние. Откат использует сохранённое значение и тип реестра; если значение изначально отсутствовало, приложение удаляет созданное им значение.
+
+- Изменения выполняются только после явного подтверждения.
+- Неизвестные или неподдерживаемые типы значений не должны молча перезаписываться.
+- Резервная копия относится к конкретной операции и не заменяет точку восстановления Windows.
+- Не применяйте настройки, смысл которых вам неизвестен.
+- Перед крупными изменениями системы создайте отдельную точку восстановления.
+
+**Важно:** откат HertzTune не является универсальным восстановлением Windows. Он возвращает только состояние объектов, которые приложение сохранило для соответствующей операции.
+
+## Дорожная карта
+
+### 0.1 — Основа
+- [x] Desktop shell и тёмная тема
+- [x] Реестр: резервирование и откат
+- [x] История операций
+- [x] Начальный каталог настроек
+- [x] Windows CI и release workflow
+
+### 0.2 — Измерения
+- [ ] Сведения об оборудовании и датчиках
+- [ ] Повторяемые профили измерений
+- [ ] Сбор результатов до и после изменений
+- [ ] Документация по ETW / Windows Performance Toolkit
+
+### 0.3 — Системные инструменты
+- [ ] Управление автозагрузкой и задачами
+- [ ] Управление службами с точным сохранением конфигурации
+- [ ] Просмотр и восстановление схем питания
+- [ ] Очистка с предварительным просмотром и подтверждением каждого набора файлов
+
+### 1.0 — Стабильный выпуск
+- [ ] Полная матрица тестирования отката
+- [ ] Проверка совместимости Windows 10 и 11 на реальном оборудовании
+- [ ] Подпись установщика и подтверждение происхождения сборок
+- [ ] Полная документация и аудит безопасности
+
+Подробности: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Загрузка
+
+Откройте **[GitHub Releases](https://github.com/reikidod/HertzTune/releases/latest)** и скачайте доступный артефакт нужного типа:
+
+| Пакет | Для чего |
+| --- | --- |
+| `HertzTune-Portable-x64.zip` | Запуск без установки; данные хранятся рядом с приложением |
+| `HertzTune-Setup-x64.exe` | Установка в Windows; данные хранятся в профиле пользователя |
+
+Если в последнем релизе какого-либо файла нет, значит соответствующая сборка ещё не опубликована. Не скачивайте случайные артефакты из вкладки Actions вместо релиза.
+
+## Сборка из исходников
+
+Требуется Windows, стабильный Rust toolchain и MSVC Build Tools.
 
 ```powershell
 rustup target add x86_64-pc-windows-msvc
-cargo build --release --target x86_64-pc-windows-msvc
+cargo fmt --all -- --check
+cargo clippy --target x86_64-pc-windows-msvc --all-targets
 cargo test --target x86_64-pc-windows-msvc
+cargo build --release --target x86_64-pc-windows-msvc
 ```
 
-## Current scope
+## Технологии
 
-The initial UI contains a dashboard, tuning catalog, operation history, and first-run safety acknowledgement. The first ten catalog entries modify user-level gaming, mouse, desktop, and accessibility settings. They are reversible preferences, not guaranteed FPS optimizations.
+- **Rust stable** — основная логика приложения.
+- **egui / eframe** — интерфейс.
+- **winreg** — работа с реестром Windows.
+- **serde / serde_json** — локальные данные и конфигурация.
+- **GitHub Actions** — CI и сборка релизных пакетов.
+- **Inno Setup** — установщик Windows.
 
-## License
+## Участие в проекте
 
-MIT. See [LICENSE](LICENSE).
+Нашли ошибку или хотите предложить улучшение? Создайте [Issue](https://github.com/reikidod/HertzTune/issues). Для изменений кода откройте Pull Request с описанием проблемы, способа проверки и влияния на откат.
+
+Предложения по твикам должны включать документацию о затрагиваемых параметрах, поддерживаемых версиях Windows, рисках и точном способе восстановления.
+
+## Лицензия
+
+Проект распространяется под лицензией [MIT](LICENSE).
+
+<div align="center">
+
+**HertzTune — измеряй, прежде чем оптимизировать.**
+
+</div>

@@ -1,28 +1,45 @@
-# Roadmap
+# Дорожная карта HertzTune
 
-## 0.1 Foundation
-- [x] Rust desktop shell and dark UI
-- [x] User-level registry backup/rollback engine
-- [x] Operation history
-- [x] Initial reversible settings catalog
-- [x] Windows CI and two-artifact release workflow
-- [ ] Verify on Windows 10 and Windows 11 hardware
-- [ ] Add read-back verification and safer multi-operation transactions
+Статусы отражают состояние кода в репозитории, а не обещание сроков выпуска. Функция считается реализованной только после появления кода и соответствующей проверки.
 
-## 0.2 Measurement
-- [ ] Hardware and sensor dashboard
-- [ ] Repeatable benchmark profiles
-- [ ] ETW/WPA integration guidance
-- [ ] Before/after result capture
+## 0.1 — Основа
 
-## 0.3 System tools
-- [ ] Startup and scheduled task manager
-- [ ] Service manager with exact configuration backup
-- [ ] Power plan inspection and rollback
-- [ ] Cleanup with dry-run and per-file confirmation
+- [x] Rust desktop shell на egui
+- [x] Каталог из 10 пользовательских настроек Windows
+- [x] Резервирование исходных значений реестра перед поддерживаемой записью
+- [x] Откат сохранённого состояния
+- [x] История операций
+- [x] Предупреждение при первом запуске
+- [x] Windows CI и release workflow для portable ZIP и Inno Setup
+- [x] README и статический landing page
+- [ ] Проверка на реальных системах Windows 10 и Windows 11
+- [ ] Полная матрица тестов отката, включая внешнее изменение значения между apply и revert
 
-## 1.0 Stable
-- [ ] Full rollback test matrix
-- [ ] Installer signing and provenance
-- [ ] Windows 10/11 compatibility validation
-- [ ] Documentation and threat/safety review
+## 0.2 — Измерения
+
+- [ ] Информация об оборудовании и доступных датчиках
+- [ ] Повторяемые профили измерений
+- [ ] Сохранение результатов до и после изменения
+- [ ] Интеграция с ETW / Windows Performance Toolkit или инструкции по сбору трасс
+
+## 0.3 — Системные инструменты
+
+- [ ] Просмотр и управление автозагрузкой
+- [ ] Управление запланированными задачами
+- [ ] Управление службами с резервированием исходной конфигурации
+- [ ] Просмотр и восстановление схем питания
+- [ ] Очистка с dry-run, оценкой размера и подтверждением
+
+## 1.0 — Стабильный выпуск
+
+- [ ] Полная тестовая матрица Windows 10/11
+- [ ] Подпись установщика и проверяемое происхождение релизов
+- [ ] Документация всех системных операций, рисков и ограничений
+- [ ] Проверка безопасности и надёжности rollback
+
+## Принципы
+
+- Не выдавать запланированные функции за реализованные.
+- Не обещать прирост FPS или снижение задержки без повторяемых измерений.
+- Для каждой системной операции документировать затрагиваемые параметры и путь восстановления.
+- Не выполнять массовые или необратимые изменения без явного подтверждения.
