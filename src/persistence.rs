@@ -10,6 +10,8 @@ pub enum StoreError {
     Io(#[from] std::io::Error),
     #[error("Ошибка JSON: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("Повреждена запись истории в строке {line}: {source}")]
+    HistoryLine { line: usize, source: serde_json::Error },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -92,7 +94,12 @@ pub fn read_history() -> Result<Vec<HistoryEntry>, StoreError> {
         return Ok(Vec::new());
     }
     let text = fs::read_to_string(path)?;
-    Ok(text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())
+    text.lines().enumerate().map(|(index, line)| {
+        serde_json::from_str(line).map_err(|source| StoreError::HistoryLine {
+            line: index + 1,
+            source,
+        })
+    }).collect()
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
