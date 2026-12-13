@@ -10,12 +10,56 @@ pub struct HertzTuneApp {
     selected_category: Option<Category>,
     notice: String,
     confirm_id: Option<String>,
+    risk_acknowledged: bool,
+    risk_checked: bool,
 }
 
 impl HertzTuneApp {
     pub fn new() -> Self {
-        Self { page:Page::Home, catalog:model::catalog(), selected_category:None, notice:"Готов к работе. Сначала изучите описание каждого параметра.".into(), confirm_id:None }
+        let config = persistence::load_config().unwrap_or_default();
+        Self {
+            page: Page::Home,
+            catalog: model::catalog(),
+            selected_category: None,
+            notice: "Готов к работе. Сначала изучите описание каждого параметра.".into(),
+            confirm_id: None,
+            risk_acknowledged: config.risk_acknowledged,
+            risk_checked: false,
+        }
     }
+    fn disclaimer(&mut self, ui: &mut egui::Ui) {
+        ui.vertical_centered(|ui| {
+            ui.add_space(70.0);
+            ui.heading(egui::RichText::new("HERTZTUNE").size(30.0).strong().color(egui::Color32::from_rgb(90,160,255)));
+            ui.heading("Перед первым запуском");
+            ui.add_space(16.0);
+            ui.group(|ui| {
+                ui.set_max_width(680.0);
+                ui.heading("Для опытных пользователей");
+                ui.label("HertzTune изменяет параметры Windows от имени администратора. Некоторые операции затрагивают реестр, системные службы, питание, сеть и другие компоненты ОС.");
+                ui.label("Неправильные настройки могут повлиять на стабильность, безопасность, совместимость устройств и работу обновлений Windows.");
+                ui.label("Перед применением изменений рекомендуется создать точку восстановления. Встроенный откат восстанавливает только те объекты, которые HertzTune сохранил перед конкретной операцией.");
+                ui.label(egui::RichText::new("Изменения не гарантируют увеличение FPS или снижение задержки. Результат необходимо проверять измерениями на конкретном ПК.").color(egui::Color32::from_rgb(230,185,90)));
+            });
+            ui.add_space(16.0);
+            ui.checkbox(&mut self.risk_checked, "Я понимаю риски и принимаю ответственность за изменения системы.");
+            ui.add_space(8.0);
+            if ui.add_enabled(self.risk_checked, egui::Button::new("Принять и продолжить")).clicked() {
+                let config = persistence::AppConfig { risk_acknowledged: true };
+                match persistence::save_config(&config) {
+                    Ok(()) => {
+                        self.risk_acknowledged = true;
+                        self.notice = "Согласие сохранено.".into();
+                    }
+                    Err(error) => {
+                        self.notice = format!("Не удалось сохранить согласие: {error}");
+                    }
+                }
+            }
+            ui.label(egui::RichText::new("Вы также можете закрыть приложение, не принимая условия.").small().color(egui::Color32::GRAY));
+        });
+    }
+
     fn sidebar(&mut self, ui:&mut egui::Ui) {
         ui.add_space(12.0);
         ui.heading(egui::RichText::new("HERTZTUNE").size(21.0).strong().color(egui::Color32::from_rgb(90,160,255)));
@@ -93,16 +137,20 @@ impl HertzTuneApp {
 
 impl eframe::App for HertzTuneApp {
     fn update(&mut self,ctx:&egui::Context,_frame:&mut eframe::Frame) {
-        egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).show(ctx,|ui|self.sidebar(ui));
-        egui::CentralPanel::default().show(ctx,|ui| {
-            ui.add_space(12.0);
-            match self.page {
-                Page::Home=>self.home(ui),
-                Page::Tweaks=>self.tweaks(ui),
-                Page::History=>self.history(ui),
-                Page::Settings=>{ui.heading("Настройки");ui.label("Настройки приложения появятся в следующем этапе.");}
-            }
-        });
+        if self.risk_acknowledged {
+            egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).show(ctx,|ui|self.sidebar(ui));
+            egui::CentralPanel::default().show(ctx,|ui| {
+                ui.add_space(12.0);
+                match self.page {
+                    Page::Home=>self.home(ui),
+                    Page::Tweaks=>self.tweaks(ui),
+                    Page::History=>self.history(ui),
+                    Page::Settings=>{ui.heading("Настройки");ui.label("Настройки приложения появятся в следующем этапе.");}
+                }
+            });
+        } else {
+            egui::CentralPanel::default().show(ctx, |ui| self.disclaimer(ui));
+        }
         if let Some(request)=self.confirm_id.clone() {
             let mut open=true;
             egui::Window::new("Подтверждение операции").open(&mut open).collapsible(false).show(ctx,|ui| {

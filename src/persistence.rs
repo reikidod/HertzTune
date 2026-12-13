@@ -83,3 +83,27 @@ pub fn read_history() -> Result<Vec<HistoryEntry>, StoreError> {
     let text = fs::read_to_string(path)?;
     Ok(text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())
 }
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AppConfig {
+    pub risk_acknowledged: bool,
+}
+
+pub fn load_config() -> Result<AppConfig, StoreError> {
+    let path = data_dir()?.join("config.json");
+    if !path.exists() {
+        return Ok(AppConfig::default());
+    }
+    Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+
+pub fn save_config(config: &AppConfig) -> Result<(), StoreError> {
+    let path = data_dir()?.join("config.json");
+    let temp = path.with_extension("json.tmp");
+    fs::write(&temp, serde_json::to_vec_pretty(config)?)?;
+    if path.exists() {
+        fs::remove_file(&path)?;
+    }
+    fs::rename(temp, path)?;
+    Ok(())
+}
