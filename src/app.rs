@@ -108,15 +108,23 @@ impl HertzTuneApp {
         egui::ScrollArea::vertical().show(ui,|ui| {
             let list:Vec<Tweak> = self.catalog.iter().filter(|t| self.selected_category.map(|c|c==t.category).unwrap_or(true)).cloned().collect();
             for tweak in list {
+                let is_applied = matches!(persistence::load_backup(tweak.id), Ok(Some(_)));
                 ui.group(|ui| {
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.label(egui::RichText::new(tweak.name).strong().size(15.0));
                             ui.label(egui::RichText::new(format!("{} · Риск: {}",tweak.category.label(),tweak.risk.label())).small().color(egui::Color32::GRAY));
+                            if is_applied {
+                                ui.label(egui::RichText::new("● Применено · доступен откат").small().color(egui::Color32::from_rgb(63,185,80)));
+                            }
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui| {
-                            if ui.button("Откатить").clicked() { self.confirm_id=Some(format!("revert:{}",tweak.id)); }
-                            if ui.button("Применить").clicked() { self.confirm_id=Some(format!("apply:{}",tweak.id)); }
+                            if ui.add_enabled(is_applied, egui::Button::new("Откатить")).clicked() {
+                                self.confirm_id=Some(format!("revert:{}",tweak.id));
+                            }
+                            if ui.add_enabled(!is_applied, egui::Button::new("Применить")).clicked() {
+                                self.confirm_id=Some(format!("apply:{}",tweak.id));
+                            }
                         });
                     });
                     ui.label(tweak.description);
