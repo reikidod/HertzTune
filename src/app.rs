@@ -227,11 +227,7 @@ impl eframe::App for HertzTuneApp {
         ctx.request_repaint_after(std::time::Duration::from_millis(250));
     }
 }
-
-fn stat_card(ui:&mut egui::Ui,value:&str,label:&str) {
-    ui.group(|ui|{ui.set_min_width(170.0);ui.label(egui::RichText::new(value).size(27.0).strong().color(egui::Color32::from_rgb(90,160,255)));ui.label(label);});
-}
-
+\n
 fn kicker(ui:&mut egui::Ui,text:&str){ui.label(egui::RichText::new(text).size(8.5).strong().color(egui::Color32::from_rgb(139,188,255)));}
 fn metric(ui:&mut egui::Ui,value:&str,title:&str,detail:&str){
     egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(32,35,32)).stroke(egui::Stroke::new(1.0,egui::Color32::from_rgb(53,59,51))).inner_margin(egui::Margin::same(13)).show(ui,|ui|{
