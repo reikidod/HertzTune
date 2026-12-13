@@ -2,7 +2,7 @@ use crate::{engine, model::{self, Category, Tweak}, persistence};
 use eframe::egui;
 use crate::monitor::SystemMonitor;
 
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Page { Home, Tweaks, History, Settings }
 
 pub struct HertzTuneApp {
@@ -63,29 +63,51 @@ impl HertzTuneApp {
         });
     }
 
-    fn sidebar(&mut self, ui:&mut egui::Ui) {
+    fn sidebar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(18.0);
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("H").size(26.0).strong().color(egui::Color32::from_rgb(62,145,255)));
+            egui::Frame::new()
+                .fill(egui::Color32::from_rgb(23, 45, 75))
+                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(47, 105, 174)))
+                .inner_margin(egui::Margin::same(8))
+                .show(ui, |ui| {
+                    ui.label(egui::RichText::new("H").size(23.0).strong().color(egui::Color32::WHITE));
+                    ui.label(egui::RichText::new("T").size(23.0).strong().color(egui::Color32::from_rgb(62, 145, 255)));
+                });
             ui.vertical(|ui| {
-                ui.label(egui::RichText::new("HERTZTUNE").size(17.0).strong().color(egui::Color32::from_rgb(241,243,246)));
-                ui.label(egui::RichText::new("PERFORMANCE LAB").size(8.0).color(egui::Color32::from_rgb(112,119,130)));
+                ui.label(egui::RichText::new("HertzTune").size(17.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
+                ui.label(egui::RichText::new("PERFORMANCE TOOLKIT").size(7.5).strong().color(egui::Color32::from_rgb(112, 145, 190)));
             });
         });
-        ui.add_space(30.0);
-        ui.label(egui::RichText::new("WORKSPACE").size(9.0).strong().color(egui::Color32::from_rgb(112,119,130)));
-        ui.add_space(8.0);
-        for (label,page) in [("01   Обзор системы",Page::Home),("02   Оптимизация",Page::Tweaks),("03   История",Page::History),("04   Параметры",Page::Settings)] {
-            let selected=self.page==page;
-            let response=ui.add_sized([ui.available_width(),38.0],egui::Button::new(egui::RichText::new(label).size(12.5).color(if selected {egui::Color32::from_rgb(62,145,255)} else {egui::Color32::from_rgb(160,165,174)})).fill(if selected {egui::Color32::from_rgb(26,50,82)} else {egui::Color32::TRANSPARENT}).stroke(egui::Stroke::NONE));
-            if response.clicked(){self.page=page;}
-            ui.add_space(3.0);
+        ui.add_space(27.0);
+        sidebar_section(ui, "WORKSPACE");
+        if sidebar_item(ui, "⌂", "Обзор системы", self.page == Page::Home) {
+            self.page = Page::Home;
         }
-        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min),|ui|{
-            ui.label(egui::RichText::new("WINDOWS 10 / 11  •  X64").size(8.5).color(egui::Color32::from_rgb(112,119,130)));
-            ui.label(egui::RichText::new("BUILD  0.1.0 / EARLY ACCESS").size(8.5).color(egui::Color32::from_rgb(112,119,130)));
-            ui.separator();
-            ui.label(egui::RichText::new("●  LOCAL SYSTEM").size(8.0).strong().color(egui::Color32::from_rgb(62,145,255)));
+        if sidebar_item(ui, "⌁", "Оптимизация", self.page == Page::Tweaks) {
+            self.page = Page::Tweaks;
+        }
+        ui.add_space(17.0);
+        sidebar_section(ui, "ACTIVITY");
+        if sidebar_item(ui, "◷", "Журнал операций", self.page == Page::History) {
+            self.page = Page::History;
+        }
+        ui.add_space(17.0);
+        sidebar_section(ui, "APPLICATION");
+        if sidebar_item(ui, "⚙", "Настройки", self.page == Page::Settings) {
+            self.page = Page::Settings;
+        }
+        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+            egui::Frame::new()
+                .fill(egui::Color32::from_rgb(22, 27, 36))
+                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(42, 53, 69)))
+                .inner_margin(egui::Margin::same(10))
+                .show(ui, |ui| {
+                    ui.label(egui::RichText::new("●  LOCAL SESSION").size(8.0).strong().color(egui::Color32::from_rgb(62, 145, 255)));
+                    ui.add_space(4.0);
+                    ui.label(egui::RichText::new("Windows 10 / 11 · x64").size(8.0).color(egui::Color32::from_rgb(142, 151, 165)));
+                    ui.label(egui::RichText::new("EARLY ACCESS · 0.1.0").size(7.5).color(egui::Color32::from_rgb(95, 106, 123)));
+                });
         });
     }
 
@@ -172,6 +194,43 @@ impl HertzTuneApp {
         });
     }
 
+    fn settings(&mut self, ui: &mut egui::Ui) {
+        kicker(ui, "04 / APPLICATION");
+        ui.add_space(7.0);
+        ui.heading(egui::RichText::new("Настройки приложения").size(28.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
+        ui.label(egui::RichText::new("Локальные параметры HertzTune и информация о текущей сессии.").size(11.0).color(egui::Color32::from_rgb(160, 165, 174)));
+        ui.add_space(18.0);
+        egui::Frame::group(ui.style())
+            .fill(egui::Color32::from_rgb(26, 29, 35))
+            .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(48, 52, 61)))
+            .inner_margin(egui::Margin::same(15))
+            .show(ui, |ui| {
+                ui.label(egui::RichText::new("ПОДТВЕРЖДЕНИЕ ИЗМЕНЕНИЙ").size(8.5).strong().color(egui::Color32::from_rgb(92, 160, 245)));
+                ui.add_space(6.0);
+                ui.label(egui::RichText::new("Согласие с условиями первого запуска сохранено.").size(11.0).color(egui::Color32::from_rgb(220, 224, 232)));
+                if ui.button("Показать предупреждение снова").clicked() {
+                    self.risk_acknowledged = false;
+                    self.risk_checked = false;
+                    self.page = Page::Home;
+                    if let Err(error) = persistence::save_config(&persistence::AppConfig { risk_acknowledged: false }) {
+                        self.notice = format!("Не удалось сохранить настройку: {error}");
+                    }
+                }
+            });
+        ui.add_space(10.0);
+        egui::Frame::group(ui.style())
+            .fill(egui::Color32::from_rgb(26, 29, 35))
+            .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(48, 52, 61)))
+            .inner_margin(egui::Margin::same(15))
+            .show(ui, |ui| {
+                ui.label(egui::RichText::new("О ПРОГРАММЕ").size(8.5).strong().color(egui::Color32::from_rgb(92, 160, 245)));
+                ui.add_space(6.0);
+                ui.label(egui::RichText::new("HertzTune 0.1.0 · Early Access").size(12.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
+                ui.label(egui::RichText::new("Windows Performance & Latency Toolkit").size(10.0).color(egui::Color32::from_rgb(160, 165, 174)));
+                ui.hyperlink_to("Исходный код на GitHub", "https://github.com/reikidod/HertzTune");
+            });
+    }
+
     fn history(&mut self, ui:&mut egui::Ui) {
         ui.heading("История операций");
         match persistence::read_history() {
@@ -188,13 +247,29 @@ impl eframe::App for HertzTuneApp {
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
             egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).show(ctx,|ui|self.sidebar(ui));
-            egui::TopBottomPanel::top("topbar").frame(egui::Frame::new().fill(egui::Color32::from_rgb(16,17,20)).inner_margin(egui::Margin::symmetric(20,10))).show(ctx,|ui|{
-                ui.horizontal(|ui|{
-                    ui.label(egui::RichText::new("HERTZTUNE  /").size(9.0).strong().color(egui::Color32::from_rgb(62,145,255)));
-                    ui.label(egui::RichText::new(match self.page{Page::Home=>"OVERVIEW",Page::Tweaks=>"TUNING",Page::History=>"HISTORY",Page::Settings=>"SETTINGS"}).size(9.0).color(egui::Color32::from_rgb(160,165,174)));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{ui.label(egui::RichText::new("● LOCAL SESSION").size(8.0).color(egui::Color32::from_rgb(62,145,255)));});
+            egui::TopBottomPanel::top("topbar")
+                .frame(egui::Frame::new().fill(egui::Color32::from_rgb(16, 17, 20)).inner_margin(egui::Margin::symmetric(22, 12)))
+                .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new("HERTZTUNE").size(9.0).strong().color(egui::Color32::from_rgb(62, 145, 255)));
+                        ui.label(egui::RichText::new("/").size(9.0).color(egui::Color32::from_rgb(73, 82, 96)));
+                        ui.label(egui::RichText::new(match self.page {
+                            Page::Home => "SYSTEM OVERVIEW",
+                            Page::Tweaks => "WINDOWS OPTIMIZATION",
+                            Page::History => "OPERATION HISTORY",
+                            Page::Settings => "APPLICATION SETTINGS",
+                        }).size(9.0).strong().color(egui::Color32::from_rgb(178, 185, 196)));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            egui::Frame::new()
+                                .fill(egui::Color32::from_rgb(22, 45, 73))
+                                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(40, 83, 132)))
+                                .inner_margin(egui::Margin::symmetric(9, 4))
+                                .show(ui, |ui| {
+                                    ui.label(egui::RichText::new("●  LOCAL SESSION").size(8.0).strong().color(egui::Color32::from_rgb(92, 166, 255)));
+                                });
+                        });
+                    });
                 });
-            });
             egui::CentralPanel::default().show(ctx,|ui| {
                 ui.add_space(18.0);
                 match self.page {
@@ -234,6 +309,31 @@ impl eframe::App for HertzTuneApp {
         ctx.request_repaint_after(std::time::Duration::from_millis(250));
     }
 }
+
+fn sidebar_section(ui: &mut egui::Ui, title: &str) {
+    ui.label(egui::RichText::new(title).size(8.0).strong().color(egui::Color32::from_rgb(91, 104, 123)));
+    ui.add_space(6.0);
+}
+
+fn sidebar_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
+    let fill = if selected { egui::Color32::from_rgb(24, 48, 79) } else { egui::Color32::TRANSPARENT };
+    let text = if selected { egui::Color32::from_rgb(111, 177, 255) } else { egui::Color32::from_rgb(166, 174, 187) };
+    let stroke = if selected { egui::Stroke::new(1.0, egui::Color32::from_rgb(42, 91, 148)) } else { egui::Stroke::NONE };
+    let response = egui::Frame::new()
+        .fill(fill)
+        .stroke(stroke)
+        .inner_margin(egui::Margin::symmetric(10, 8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(icon).size(15.0).strong().color(text));
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new(title).size(11.0).strong().color(text));
+            });
+        }).response.interact(egui::Sense::click());
+    response.clicked()
+}
+
 fn kicker(ui:&mut egui::Ui,text:&str){ui.label(egui::RichText::new(text).size(8.5).strong().color(egui::Color32::from_rgb(62,145,255)));}
 fn metric(ui:&mut egui::Ui,value:&str,title:&str,detail:&str){
     egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(48,52,61))).inner_margin(egui::Margin::same(13)).show(ui,|ui|{
