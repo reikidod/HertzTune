@@ -3,6 +3,7 @@
 mod app;
 mod engine;
 mod model;
+mod monitor;
 mod persistence;
 
 fn main() -> eframe::Result<()> {
