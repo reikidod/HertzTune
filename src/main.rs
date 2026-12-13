@@ -2,8 +2,6 @@ mod app;
 mod engine;
 mod model;
 mod persistence;
-#[cfg(windows)]
-mod registry;
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
