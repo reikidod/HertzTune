@@ -144,17 +144,19 @@ impl HertzTuneApp {
         egui::ScrollArea::vertical().show(ui,|ui|{
             let list:Vec<Tweak>=self.catalog.iter().filter(|t|self.selected_category.map(|c|c==t.category).unwrap_or(true)).cloned().collect();
             for tweak in list{
-                let is_applied=matches!(persistence::load_backup(tweak.id),Ok(Some(_)));
+                let has_backup=matches!(persistence::load_backup(tweak.id),Ok(Some(_)));
+                let is_applied=matches!(engine::is_applied(&tweak),Ok(true));
                 egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(32,35,32)).stroke(egui::Stroke::new(1.0,egui::Color32::from_rgb(54,60,52))).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
                     ui.horizontal(|ui|{
                         ui.vertical(|ui|{
                             ui.label(egui::RichText::new(tweak.name).strong().size(14.0).color(egui::Color32::from_rgb(237,240,230)));
                             ui.label(egui::RichText::new(format!("{} / RISK: {}",tweak.category.label().to_uppercase(),tweak.risk.label().to_uppercase())).size(8.5).color(egui::Color32::from_rgb(143,151,137)));
                             if is_applied{ui.label(egui::RichText::new("● ПРИМЕНЕНО · ОТКАТ ДОСТУПЕН").size(8.5).color(egui::Color32::from_rgb(62,145,255)));}
+                            else if has_backup{ui.label(egui::RichText::new("! ЗНАЧЕНИЕ ИЗМЕНИЛОСЬ · ПРОВЕРЬТЕ ОТКАТ").size(8.5).color(egui::Color32::from_rgb(230,185,90)));}
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
-                            if ui.add_enabled(is_applied,egui::Button::new("ОТКАТИТЬ")).clicked(){self.confirm_id=Some(format!("revert:{}",tweak.id));}
-                            if ui.add_enabled(!is_applied,egui::Button::new(egui::RichText::new("ПРИМЕНИТЬ").color(egui::Color32::from_rgb(62,145,255)))).clicked(){self.confirm_id=Some(format!("apply:{}",tweak.id));}
+                            if ui.add_enabled(has_backup,egui::Button::new("ОТКАТИТЬ")).clicked(){self.confirm_id=Some(format!("revert:{}",tweak.id));}
+                            if ui.add_enabled(!has_backup,egui::Button::new(egui::RichText::new("ПРИМЕНИТЬ").color(egui::Color32::from_rgb(62,145,255)))).clicked(){self.confirm_id=Some(format!("apply:{}",tweak.id));}
                         });
                     });
                     ui.add_space(7.0);
@@ -209,7 +211,11 @@ impl eframe::App for HertzTuneApp {
                         let id=parts.next().unwrap_or("");
                         if let Some(tweak)=self.catalog.iter().find(|t|t.id==id) {
                             let result=if action=="apply" {engine::apply(tweak)} else {engine::revert(tweak)};
-                            self.notice=match result {Ok(())=>"Операция выполнена.".into(),Err(e)=>format!("Операция не выполнена: {e}")};
+                            self.notice=match result {
+                                Ok(())=>"Операция выполнена.".into(),
+                                Err(engine::TweakError::HistoryAfterApply(error))=>format!("Настройка применена, но история не записана: {error}"),
+                                Err(error)=>format!("Операция не выполнена: {error}"),
+                            };
                         }
                         self.confirm_id=None;
                     }
