@@ -2,6 +2,10 @@
 
 **Windows Performance & Latency Toolkit**
 
+![HertzTune application icon](assets/hertztune.ico)
+
+The application, executable, installer and shortcuts use the exact icon supplied for HertzTune. No alternative logo or generated mark is used.
+
 HertzTune is a Rust-based Windows 10/11 utility focused on transparent system tuning, measurement, and reliable rollback.
 
 ## Project status
