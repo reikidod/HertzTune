@@ -270,14 +270,16 @@ impl eframe::App for HertzTuneApp {
                         });
                     });
                 });
-            egui::CentralPanel::default().show(ctx,|ui| {
-                ui.add_space(18.0);
-                match self.page {
-                    Page::Home=>self.home(ui),
-                    Page::Tweaks=>self.tweaks(ui),
-                    Page::History=>self.history(ui),
-                    Page::Settings=>{ui.heading("Настройки");ui.label("Настройки приложения появятся в следующем этапе.");}
-                }
+            egui::CentralPanel::default().show(ctx, |ui| {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    ui.add_space(22.0);
+                    match self.page {
+                        Page::Home => self.home(ui),
+                        Page::Tweaks => self.tweaks(ui),
+                        Page::History => self.history(ui),
+                        Page::Settings => self.settings(ui),
+                    }
+                });
             });
         } else {
             egui::CentralPanel::default().show(ctx, |ui| self.disclaimer(ui));
