@@ -1,0 +1,24 @@
+mod app;
+mod engine;
+mod model;
+mod persistence;
+#[cfg(windows)]
+mod registry;
+
+fn main() -> eframe::Result<()> {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([1180.0, 780.0])
+            .with_min_inner_size([900.0, 620.0])
+            .with_title("HertzTune"),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "HertzTune",
+        options,
+        Box::new(|cc| {
+            app::configure_theme(&cc.egui_ctx);
+            Ok(Box::new(app::HertzTuneApp::new()))
+        }),
+    )
+}
