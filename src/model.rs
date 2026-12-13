@@ -1,22 +1,40 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Category { Gaming, Input, Windows, Accessibility }
+pub enum Category {
+    Gaming,
+    Input,
+    Windows,
+    Accessibility,
+}
 
 impl Category {
     pub fn label(self) -> &'static str {
-        match self { Self::Gaming => "Игры", Self::Input => "Ввод", Self::Windows => "Windows", Self::Accessibility => "Специальные возможности" }
+        match self {
+            Self::Gaming => "Игры",
+            Self::Input => "Ввод",
+            Self::Windows => "Windows",
+            Self::Accessibility => "Специальные возможности",
+        }
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Risk { Low, Medium }
-
-impl Risk {
-    pub fn label(self) -> &'static str { match self { Self::Low => "Низкий", Self::Medium => "Средний" } }
+pub enum Risk {
+    Low,
+    Medium,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Risk {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Low => "Низкий",
+            Self::Medium => "Средний",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct Tweak {
     pub id: &'static str,
     pub name: &'static str,
@@ -30,8 +48,11 @@ pub struct Tweak {
     pub disabled_data: &'static str,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub enum ValueType { String, Dword }
+#[derive(Debug, Clone, Copy)]
+pub enum ValueType {
+    String,
+    Dword,
+}
 
 pub fn catalog() -> Vec<Tweak> {
     use Category::*;
