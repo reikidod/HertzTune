@@ -184,6 +184,8 @@ impl HertzTuneApp {
 
 impl eframe::App for HertzTuneApp {
     fn update(&mut self,ctx:&egui::Context,_frame:&mut eframe::Frame) {
+        self.monitor.refresh_if_due();
+        ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
             egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).show(ctx,|ui|self.sidebar(ui));
             egui::TopBottomPanel::top("topbar").frame(egui::Frame::new().fill(egui::Color32::from_rgb(16,17,20)).inner_margin(egui::Margin::symmetric(20,10))).show(ctx,|ui|{
