@@ -8,6 +8,7 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum TweakError {
     #[error("Эта операция доступна только в Windows")]
+    #[cfg(not(windows))]
     Unsupported,
     #[error("Не удалось сохранить резервную копию: {0}")]
     Backup(String),
