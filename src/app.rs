@@ -68,7 +68,7 @@ impl HertzTuneApp {
         ui.horizontal(|ui| {
             egui::Frame::new()
                 .fill(egui::Color32::from_rgb(23, 45, 75))
-                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(47, 105, 174)))
+                .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(47, 105, 174)))
                 .inner_margin(egui::Margin::same(8))
                 .show(ui, |ui| {
                     ui.label(egui::RichText::new("H").size(23.0).strong().color(egui::Color32::WHITE));
@@ -100,13 +100,13 @@ impl HertzTuneApp {
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
             egui::Frame::new()
                 .fill(egui::Color32::from_rgb(22, 27, 36))
-                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(42, 53, 69)))
+                .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(42, 53, 69)))
                 .inner_margin(egui::Margin::same(10))
                 .show(ui, |ui| {
                     ui.label(egui::RichText::new("●  LOCAL SESSION").size(8.0).strong().color(egui::Color32::from_rgb(62, 145, 255)));
                     ui.add_space(4.0);
                     ui.label(egui::RichText::new("Windows 10 / 11 · x64").size(8.0).color(egui::Color32::from_rgb(142, 151, 165)));
-                    ui.label(egui::RichText::new("EARLY ACCESS · 0.1.0").size(7.5).color(egui::Color32::from_rgb(95, 106, 123)));
+                    ui.label(egui::RichText::new("EARLY ACCESS · 0.1.0_f32").size(7.5).color(egui::Color32::from_rgb(95, 106, 123)));
                 });
         });
     }
@@ -202,7 +202,7 @@ impl HertzTuneApp {
         ui.add_space(18.0);
         egui::Frame::group(ui.style())
             .fill(egui::Color32::from_rgb(26, 29, 35))
-            .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(48, 52, 61)))
+            .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(48, 52, 61)))
             .inner_margin(egui::Margin::same(15))
             .show(ui, |ui| {
                 ui.label(egui::RichText::new("ПОДТВЕРЖДЕНИЕ ИЗМЕНЕНИЙ").size(8.5).strong().color(egui::Color32::from_rgb(92, 160, 245)));
@@ -220,12 +220,12 @@ impl HertzTuneApp {
         ui.add_space(10.0);
         egui::Frame::group(ui.style())
             .fill(egui::Color32::from_rgb(26, 29, 35))
-            .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(48, 52, 61)))
+            .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(48, 52, 61)))
             .inner_margin(egui::Margin::same(15))
             .show(ui, |ui| {
                 ui.label(egui::RichText::new("О ПРОГРАММЕ").size(8.5).strong().color(egui::Color32::from_rgb(92, 160, 245)));
                 ui.add_space(6.0);
-                ui.label(egui::RichText::new("HertzTune 0.1.0 · Early Access").size(12.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
+                ui.label(egui::RichText::new("HertzTune 0.1.0_f32 · Early Access").size(12.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
                 ui.label(egui::RichText::new("Windows Performance & Latency Toolkit").size(10.0).color(egui::Color32::from_rgb(160, 165, 174)));
                 ui.hyperlink_to("Исходный код на GitHub", "https://github.com/reikidod/HertzTune");
             });
@@ -262,7 +262,7 @@ impl eframe::App for HertzTuneApp {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             egui::Frame::new()
                                 .fill(egui::Color32::from_rgb(22, 45, 73))
-                                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(40, 83, 132)))
+                                .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(40, 83, 132)))
                                 .inner_margin(egui::Margin::symmetric(9, 4))
                                 .show(ui, |ui| {
                                     ui.label(egui::RichText::new("●  LOCAL SESSION").size(8.0).strong().color(egui::Color32::from_rgb(92, 166, 255)));
@@ -320,7 +320,7 @@ fn sidebar_section(ui: &mut egui::Ui, title: &str) {
 fn sidebar_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
     let fill = if selected { egui::Color32::from_rgb(24, 48, 79) } else { egui::Color32::TRANSPARENT };
     let text = if selected { egui::Color32::from_rgb(111, 177, 255) } else { egui::Color32::from_rgb(166, 174, 187) };
-    let stroke = if selected { egui::Stroke::new(1.0, egui::Color32::from_rgb(42, 91, 148)) } else { egui::Stroke::NONE };
+    let stroke = if selected { egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(42, 91, 148)) } else { egui::Stroke::NONE };
     let response = egui::Frame::new()
         .fill(fill)
         .stroke(stroke)
