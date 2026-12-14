@@ -9,7 +9,6 @@ pub struct Palette;
 
 impl Palette {
     pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(14, 16, 20);
-    pub const SIDEBAR: egui::Color32 = egui::Color32::from_rgb(17, 20, 26);
     pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(25, 29, 37);
     pub const SURFACE_RAISED: egui::Color32 = egui::Color32::from_rgb(31, 37, 47);
     pub const BORDER: egui::Color32 = egui::Color32::from_rgb(47, 57, 72);
@@ -18,10 +17,6 @@ impl Palette {
     pub const BLUE_SOFT: egui::Color32 = egui::Color32::from_rgb(25, 49, 79);
     pub const TEXT: egui::Color32 = egui::Color32::from_rgb(239, 243, 249);
     pub const MUTED: egui::Color32 = egui::Color32::from_rgb(151, 162, 179);
-    pub const SUBTLE: egui::Color32 = egui::Color32::from_rgb(91, 105, 125);
-    pub const SUCCESS: egui::Color32 = egui::Color32::from_rgb(75, 190, 139);
-    pub const WARNING: egui::Color32 = egui::Color32::from_rgb(231, 183, 91);
-    pub const DANGER: egui::Color32 = egui::Color32::from_rgb(235, 94, 103);
 }
 
 impl HertzRender {
@@ -105,7 +100,7 @@ pub fn theme() -> egui::Visuals {
     visuals.widgets.active.fg_stroke.color = Palette::TEXT;
     visuals.selection.bg_fill = Palette::BLUE;
     visuals.selection.stroke.color = Palette::TEXT;
-    visuals.window_stroke = egui::Stroke::new(1.0, Palette::BORDER);
+    visuals.window_stroke = egui::Stroke::new(1.0_f32, Palette::BORDER);
     visuals
 }
 
