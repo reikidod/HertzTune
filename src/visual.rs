@@ -107,21 +107,21 @@ pub fn theme() -> egui::Visuals {
 pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
-        .stroke(egui::Stroke::new(1.0, Palette::BORDER))
+        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
         .inner_margin(egui::Margin::same(15))
 }
 
 pub fn card_accent() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
-        .stroke(egui::Stroke::new(1.0, Palette::BORDER_ACCENT))
+        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT))
         .inner_margin(egui::Margin::same(17))
 }
 
 pub fn card_compact() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
-        .stroke(egui::Stroke::new(1.0, Palette::BORDER))
+        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
         .inner_margin(egui::Margin::same(11))
 }
 
