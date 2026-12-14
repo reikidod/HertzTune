@@ -5,6 +5,7 @@ mod engine;
 mod model;
 mod monitor;
 mod persistence;
+mod visual;
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
