@@ -7,6 +7,7 @@ pub struct SystemMonitor {
     system: System,
     last_refresh: Instant,
     cpu_ready: bool,
+    history: VecDeque<(f32, f32)>,
 }
 
 impl SystemMonitor {
@@ -18,6 +19,7 @@ impl SystemMonitor {
             system,
             last_refresh: Instant::now(),
             cpu_ready: false,
+            history: VecDeque::with_capacity(60),
         }
     }
 

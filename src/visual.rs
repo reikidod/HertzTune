@@ -21,6 +21,26 @@ impl Palette {
 }
 
 impl HertzRender {
+    /// Draws a compact top navigation tab inspired by native desktop task managers.
+    pub fn top_nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
+        let size = egui::vec2(116.0, 38.0);
+        let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
+        let fill = mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover * 0.8);
+        let painter = ui.painter();
+        if response.hovered() || selected {
+            painter.rect_filled(rect, 5.0, if selected { Palette::BLUE_SOFT } else { fill });
+        }
+        let color = if selected { Palette::BLUE } else { Palette::MUTED };
+        draw_nav_icon(painter, rect.left_center() + egui::vec2(15.0, 0.0), icon, color);
+        painter.text(rect.left_center() + egui::vec2(29.0, 0.0), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(10.0), if selected { Palette::TEXT } else { Palette::MUTED });
+        if selected {
+            let underline = egui::Rect::from_min_size(egui::pos2(rect.left() + 8.0, rect.bottom() - 2.0), egui::vec2(rect.width() - 16.0, 2.0));
+            painter.rect_filled(underline, 1.0, Palette::BLUE);
+        }
+        response.clicked()
+    }
+
     /// Draws a compact, animated navigation control using egui's painter.
     /// No widget tree or texture allocation is created for the control.
     pub fn nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
