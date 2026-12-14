@@ -1,6 +1,8 @@
 name: Release
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -13,9 +15,26 @@ permissions:
   contents: write
 jobs:
   build:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Resolve release version
+        id: version
+        shell: pwsh
+        run: |
+          $cargo = Get-Content Cargo.toml -Raw
+          if ("\${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "\${{ github.event.inputs.tag }}"
+          } elseif ("\${{ github.ref_type }}" -eq "tag") {
+            $tag = "\${{ github.ref_name }}"
+          } else {
+            $match = [regex]::Match($cargo, 'version\s*=\s*"([^"]+)"')
+            if (-not $match.Success) { throw "Cargo.toml version not found" }
+            $tag = "v$($match.Groups[1].Value)"
+          }
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "Invalid release tag: $tag" }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
@@ -44,8 +63,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: HertzTune ${{ github.event.inputs.tag || github.ref_name }}
+          tag_name: \${{ steps.version.outputs.tag }}
+          target_commitish: \${{ github.sha }}
+          name: HertzTune \${{ steps.version.outputs.tag }}
+          make_latest: true
           files: |
             dist/HertzTune-Portable-x64.zip
             dist/HertzTune-Setup-x64.exe
