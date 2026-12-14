@@ -490,6 +490,8 @@ impl eframe::App for HertzTuneApp {
                     }
                 });
             });
+        } else {
+            egui::CentralPanel::default().show(ctx, |ui| self.disclaimer(ui));
         }
         if let Some(request)=self.confirm_id.clone() {
             let mut open=true;

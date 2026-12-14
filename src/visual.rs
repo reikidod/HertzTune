@@ -41,40 +41,6 @@ impl HertzRender {
         response.clicked()
     }
 
-    /// Draws a compact, animated navigation control using egui's painter.
-    /// No widget tree or texture allocation is created for the control.
-    pub fn nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
-        let size = egui::vec2(ui.available_width(), 40.0);
-        let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.13);
-        let active = if selected { 1.0 } else { hover * 0.72 };
-        let fill = mix_color(
-            egui::Color32::TRANSPARENT,
-            Palette::BLUE_SOFT,
-            active,
-        );
-        let foreground = mix_color(Palette::MUTED, Palette::BLUE, active);
-        let painter = ui.painter();
-
-        painter.rect_filled(rect, 7.0, fill);
-        if selected {
-            let marker = egui::Rect::from_min_size(
-                rect.left_top() + egui::vec2(0.0, 8.0),
-                egui::vec2(2.0, rect.height() - 16.0),
-            );
-            painter.rect_filled(marker, 1.0, Palette::BLUE);
-        }
-        draw_nav_icon(painter, rect.left_center() + egui::vec2(19.0, 0.0), icon, foreground);
-        painter.text(
-            rect.left_center() + egui::vec2(42.0, 0.0),
-            egui::Align2::LEFT_CENTER,
-            title,
-            egui::FontId::proportional(11.0),
-            if selected { Palette::TEXT } else { foreground },
-        );
-        response.clicked()
-    }
-
     /// Draws a subtle background and border without allocating an image or texture.
     pub fn paint_canvas(ctx: &egui::Context) {
         let screen = ctx.screen_rect();
@@ -231,10 +197,6 @@ pub fn eyebrow(ui: &mut egui::Ui, text: &str) {
             .strong()
             .color(Palette::BLUE),
     );
-}
-
-pub fn nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
-    HertzRender::nav_item(ui, icon, title, selected)
 }
 
 fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color: egui::Color32) {
