@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <filter id="remove-dark-background" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        1 0 0 0 0
+        0 1 0 0 0
+        0 0 1 0 0
+        2 2 2 0 -0.34"/>
+    </filter>
+  </defs>
+  <image href="../../assets/hertztune.ico" width="64" height="64" preserveAspectRatio="none" filter="url(#remove-dark-background)"/>
+</svg>
