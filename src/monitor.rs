@@ -52,6 +52,19 @@ impl SystemMonitor {
         format!("{:.1} / {:.1} GB", used as f64 / 1_073_741_824.0, total as f64 / 1_073_741_824.0)
     }
 
+    pub fn cpu_fraction(&self) -> f32 {
+        if !self.cpu_ready { return 0.0; }
+        let cpus = self.system.cpus();
+        if cpus.is_empty() { return 0.0; }
+        (cpus.iter().map(|cpu| cpu.cpu_usage()).sum::<f32>() / cpus.len() as f32 / 100.0).clamp(0.0, 1.0)
+    }
+
+    pub fn memory_fraction(&self) -> f32 {
+        let total = self.system.total_memory();
+        if total == 0 { return 0.0; }
+        (self.system.used_memory() as f32 / total as f32).clamp(0.0, 1.0)
+    }
+
     pub fn logical_cores(&self) -> usize {
         self.system.cpus().len()
     }

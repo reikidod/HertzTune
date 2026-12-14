@@ -14,6 +14,7 @@ impl Palette {
     pub const BORDER: egui::Color32 = egui::Color32::from_rgb(47, 57, 72);
     pub const BORDER_ACCENT: egui::Color32 = egui::Color32::from_rgb(42, 104, 174);
     pub const BLUE: egui::Color32 = egui::Color32::from_rgb(62, 145, 255);
+    pub const CYAN: egui::Color32 = egui::Color32::from_rgb(64, 190, 220);
     pub const BLUE_SOFT: egui::Color32 = egui::Color32::from_rgb(25, 49, 79);
     pub const TEXT: egui::Color32 = egui::Color32::from_rgb(239, 243, 249);
     pub const MUTED: egui::Color32 = egui::Color32::from_rgb(151, 162, 179);
