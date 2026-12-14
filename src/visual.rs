@@ -60,11 +60,58 @@ impl HertzRender {
         let screen = ctx.screen_rect();
         let painter = ctx.layer_painter(egui::LayerId::background());
         painter.rect_filled(screen, 0.0, Palette::CANVAS);
+
+        // Low-cost ambient lighting: painter primitives only, no textures or allocations.
+        let time = ctx.input(|input| input.time) as f32;
+        let pulse = 0.5 + 0.5 * (time * 0.42).sin();
+        let glow_alpha = (7.0 + pulse * 5.0) as u8;
+        painter.circle_filled(
+            screen.left_top() + egui::vec2(screen.width() * 0.78, screen.height() * 0.08),
+            screen.width() * 0.34,
+            egui::Color32::from_rgba_unmultiplied(35, 105, 190, glow_alpha),
+        );
+        painter.circle_filled(
+            screen.left_bottom() + egui::vec2(screen.width() * 0.16, -screen.height() * 0.04),
+            screen.width() * 0.25,
+            egui::Color32::from_rgba_unmultiplied(20, 75, 135, 5),
+        );
+
+        // Fine technical grid fades into the canvas.
+        let grid = egui::Color32::from_rgba_unmultiplied(105, 145, 195, 8);
+        let step = 32.0;
+        let mut x = screen.left() + 1.0;
+        while x < screen.right() {
+            painter.line_segment([egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())], egui::Stroke::new(0.5_f32, grid));
+            x += step;
+        }
+        let mut y = screen.top() + 1.0;
+        while y < screen.bottom() {
+            painter.line_segment([egui::pos2(screen.left(), y), egui::pos2(screen.right(), y)], egui::Stroke::new(0.5_f32, grid));
+            y += step;
+        }
+
         painter.rect_filled(
-            egui::Rect::from_min_size(screen.left_top(), egui::vec2(3.0, screen.height())),
+            egui::Rect::from_min_size(screen.left_top(), egui::vec2(2.0, screen.height())),
             0.0,
             Palette::BLUE,
         );
+    }
+
+    /// Draws a compact, animated telemetry meter with a custom painter.
+    pub fn meter(ui: &mut egui::Ui, value: f32, color: egui::Color32, height: f32) {
+        let (rect, _) = ui.allocate_exact_size(
+            egui::vec2(ui.available_width(), height.max(4.0)),
+            egui::Sense::hover(),
+        );
+        let value = value.clamp(0.0, 1.0);
+        let track = egui::Color32::from_rgb(35, 43, 56);
+        ui.painter().rect_filled(rect, 3.0, track);
+        if value > 0.0 {
+            let fill = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * value, rect.height()));
+            ui.painter().rect_filled(fill, 3.0, color);
+            let sheen = egui::Rect::from_min_size(fill.min, egui::vec2(fill.width(), 1.0));
+            ui.painter().rect_filled(sheen, 1.0, egui::Color32::from_white_alpha(34));
+        }
     }
 }
 

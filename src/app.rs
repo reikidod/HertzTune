@@ -131,7 +131,7 @@ impl HertzTuneApp {
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 egui::Frame::new().fill(crate::visual::Palette::BLUE_SOFT)
-                    .stroke(egui::Stroke::new(1.0, crate::visual::Palette::BORDER_ACCENT))
+                    .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
                     .corner_radius(egui::CornerRadius::same(5))
                     .inner_margin(egui::Margin::symmetric(11, 8)).show(ui, |ui| {
                         ui.horizontal(|ui| {
@@ -163,7 +163,7 @@ impl HertzTuneApp {
                 ui.add_space(11.0);
                 ui.label(egui::RichText::new(self.monitor.memory_label()).size(21.0).strong().color(crate::visual::Palette::TEXT));
                 ui.add_space(5.0);
-                ui.add(egui::ProgressBar::new(self.monitor.memory_fraction()).fill(crate::visual::Palette::BLUE).desired_height(7.0).show_percentage());
+                crate::visual::HertzRender::meter(ui, self.monitor.memory_fraction(), crate::visual::Palette::BLUE, 7.0);
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new("ЗАГРУЗКА CPU").size(8.0).strong().color(crate::visual::Palette::BLUE));
@@ -171,7 +171,7 @@ impl HertzTuneApp {
                         ui.label(egui::RichText::new(self.monitor.cpu_label()).size(14.0).strong().color(crate::visual::Palette::TEXT));
                     });
                 });
-                ui.add(egui::ProgressBar::new(self.monitor.cpu_fraction()).fill(crate::visual::Palette::CYAN).desired_height(6.0));
+                crate::visual::HertzRender::meter(ui, self.monitor.cpu_fraction(), crate::visual::Palette::CYAN, 6.0);
                 ui.add_space(5.0);
                 ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(9.0).color(crate::visual::Palette::MUTED));
             });
