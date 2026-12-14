@@ -259,7 +259,11 @@ impl HertzTuneApp {
 
 impl eframe::App for HertzTuneApp {
     fn update(&mut self,ctx:&egui::Context,_frame:&mut eframe::Frame) {
-        self.monitor.refresh_if_due();\n        if let Ok(message) = self.update_receiver.try_recv() { self.update_status = message; self.update_running = false; }
+        self.monitor.refresh_if_due();
+        if let Ok(message) = self.update_receiver.try_recv() {
+            self.update_status = message;
+            self.update_running = false;
+        }
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
             egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).show(ctx,|ui|self.sidebar(ui));
