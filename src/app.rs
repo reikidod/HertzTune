@@ -14,6 +14,10 @@ pub struct HertzTuneApp {
     risk_acknowledged: bool,
     risk_checked: bool,
     monitor: SystemMonitor,
+    update_status: String,
+    update_running: bool,
+    update_receiver: std::sync::mpsc::Receiver<String>,
+    update_sender: std::sync::mpsc::Sender<String>,
 }
 
 impl HertzTuneApp {
@@ -27,7 +31,7 @@ impl HertzTuneApp {
             confirm_id: None,
             risk_acknowledged: config.risk_acknowledged,
             risk_checked: false,
-            monitor: SystemMonitor::new(),
+            monitor: SystemMonitor::new(),\n            update_status: "Ожидает проверки.".into(),\n            update_running: false,\n            update_receiver,\n            update_sender,
         }
     }
     fn disclaimer(&mut self, ui: &mut egui::Ui) {
@@ -197,38 +201,44 @@ impl HertzTuneApp {
     fn settings(&mut self, ui: &mut egui::Ui) {
         kicker(ui, "04 / APPLICATION");
         ui.add_space(7.0);
-        ui.heading(egui::RichText::new("Настройки приложения").size(28.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
-        ui.label(egui::RichText::new("Локальные параметры HertzTune и информация о текущей сессии.").size(11.0).color(egui::Color32::from_rgb(160, 165, 174)));
+        ui.heading(egui::RichText::new("Настройки приложения").size(28.0).strong());
+        ui.label("Обновления, локальные параметры и информация о HertzTune.");
         ui.add_space(18.0);
-        egui::Frame::group(ui.style())
-            .fill(egui::Color32::from_rgb(26, 29, 35))
-            .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(48, 52, 61)))
-            .inner_margin(egui::Margin::same(15))
-            .show(ui, |ui| {
-                ui.label(egui::RichText::new("ПОДТВЕРЖДЕНИЕ ИЗМЕНЕНИЙ").size(8.5).strong().color(egui::Color32::from_rgb(92, 160, 245)));
-                ui.add_space(6.0);
-                ui.label(egui::RichText::new("Согласие с условиями первого запуска сохранено.").size(11.0).color(egui::Color32::from_rgb(220, 224, 232)));
-                if ui.button("Показать предупреждение снова").clicked() {
-                    self.risk_acknowledged = false;
-                    self.risk_checked = false;
-                    self.page = Page::Home;
-                    if let Err(error) = persistence::save_config(&persistence::AppConfig { risk_acknowledged: false }) {
-                        self.notice = format!("Не удалось сохранить настройку: {error}");
-                    }
+        crate::visual::card_accent().show(ui, |ui| {
+            kicker(ui, "SOFTWARE UPDATE");
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(format!("HertzTune {}", env!("CARGO_PKG_VERSION"))).size(17.0).strong());
+                if ui.add_enabled(!self.update_running, egui::Button::new("ПРОВЕРИТЬ И ОБНОВИТЬ")).clicked() {
+                    self.update_running = true;
+                    self.update_status = "Проверка GitHub Releases…".into();
+                    let sender = self.update_sender.clone();
+                    std::thread::spawn(move || {
+                        let message = crate::updater::install_latest().unwrap_or_else(|error| error);
+                        let _ = sender.send(message);
+                    });
                 }
             });
+            ui.label(egui::RichText::new(&self.update_status).size(10.0).color(crate::visual::Palette::MUTED));
+            ui.label("Обновление выполняется в фоновом потоке; после установки перезапустите приложение.");
+        });
         ui.add_space(10.0);
-        egui::Frame::group(ui.style())
-            .fill(egui::Color32::from_rgb(26, 29, 35))
-            .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(48, 52, 61)))
-            .inner_margin(egui::Margin::same(15))
-            .show(ui, |ui| {
-                ui.label(egui::RichText::new("О ПРОГРАММЕ").size(8.5).strong().color(egui::Color32::from_rgb(92, 160, 245)));
-                ui.add_space(6.0);
-                ui.label(egui::RichText::new("HertzTune 0.1.0 · Early Access").size(12.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
-                ui.label(egui::RichText::new("Windows Performance & Latency Toolkit").size(10.0).color(egui::Color32::from_rgb(160, 165, 174)));
-                ui.hyperlink_to("Исходный код на GitHub", "https://github.com/reikidod/HertzTune");
-            });
+        crate::visual::card().show(ui, |ui| {
+            kicker(ui, "FIRST-RUN AGREEMENT");
+            ui.label("Согласие с условиями первого запуска сохранено.");
+            if ui.button("Показать предупреждение снова").clicked() {
+                self.risk_acknowledged = false;
+                self.risk_checked = false;
+                self.page = Page::Home;
+                if let Err(error) = persistence::save_config(&persistence::AppConfig { risk_acknowledged: false }) {
+                    self.notice = format!("Не удалось сохранить настройку: {error}");
+                }
+            }
+        });
+        crate::visual::card().show(ui, |ui| {
+            kicker(ui, "ABOUT");
+            ui.hyperlink_to("Исходный код", "https://github.com/reikidod/HertzTune");
+            ui.hyperlink_to("Все релизы", "https://github.com/reikidod/HertzTune/releases");
+        });
     }
 
     fn history(&mut self, ui:&mut egui::Ui) {
@@ -243,7 +253,7 @@ impl HertzTuneApp {
 
 impl eframe::App for HertzTuneApp {
     fn update(&mut self,ctx:&egui::Context,_frame:&mut eframe::Frame) {
-        self.monitor.refresh_if_due();
+        self.monitor.refresh_if_due();\n        if let Ok(message) = self.update_receiver.try_recv() { self.update_status = message; self.update_running = false; }
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
             egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).show(ctx,|ui|self.sidebar(ui));
