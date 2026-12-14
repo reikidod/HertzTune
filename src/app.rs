@@ -318,14 +318,53 @@ impl HertzTuneApp {
         });
     }
 
-    fn history(&mut self, ui:&mut egui::Ui) {
-        ui.heading("История операций");
+    fn history(&mut self, ui: &mut egui::Ui) {
+        kicker(ui, "03 / ACTIVITY LOG");
+        ui.add_space(6.0);
+        ui.heading(egui::RichText::new("Журнал операций").size(27.0).strong().color(crate::visual::Palette::TEXT));
+        ui.label(egui::RichText::new("История применённых настроек и результатов операций.").size(10.0).color(crate::visual::Palette::MUTED));
+        ui.add_space(16.0);
         match persistence::read_history() {
-            Ok(items) if items.is_empty()=>{ui.label("Операций пока нет.");},
-            Ok(items)=>{ for item in items.iter().rev().take(100) { ui.group(|ui| {ui.label(format!("{} · {}",item.action,item.tweak_id));ui.label(&item.detail);ui.label(egui::RichText::new(&item.timestamp).small().color(egui::Color32::GRAY));});}},
-            Err(e)=>{ui.colored_label(egui::Color32::RED,e.to_string());}
+            Ok(items) if items.is_empty() => {
+                crate::visual::card().show(ui, |ui| {
+                    ui.vertical_centered(|ui| {
+                        ui.add_space(20.0);
+                        ui.label(egui::RichText::new("История пока пуста").size(16.0).strong().color(crate::visual::Palette::TEXT));
+                        ui.label(egui::RichText::new("После применения или отката твиков события появятся здесь.").size(10.0).color(crate::visual::Palette::MUTED));
+                        ui.add_space(20.0);
+                    });
+                });
+            }
+            Ok(items) => {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(format!("{} ЗАПИСЕЙ", items.len())).size(8.0).strong().color(crate::visual::Palette::BLUE));
+                });
+                ui.add_space(8.0);
+                for item in items.iter().rev().take(100) {
+                    crate::visual::card().show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.label(egui::RichText::new(&item.action).size(11.0).strong().color(crate::visual::Palette::TEXT));
+                                ui.label(egui::RichText::new(&item.tweak_id).size(9.0).color(crate::visual::Palette::BLUE));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.label(egui::RichText::new(&item.timestamp).size(8.0).color(crate::visual::Palette::MUTED));
+                            });
+                        });
+                        ui.add_space(5.0);
+                        ui.label(egui::RichText::new(&item.detail).size(10.0).color(crate::visual::Palette::MUTED));
+                    });
+                    ui.add_space(6.0);
+                }
+            }
+            Err(error) => {
+                crate::visual::card().show(ui, |ui| {
+                    ui.colored_label(egui::Color32::from_rgb(240, 110, 110), format!("Не удалось прочитать журнал: {error}"));
+                });
+            }
         }
     }
+
 }
 
 impl eframe::App for HertzTuneApp {
