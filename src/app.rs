@@ -338,7 +338,7 @@ impl eframe::App for HertzTuneApp {
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
-            egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).show(ctx,|ui|self.sidebar(ui));
+            egui::SidePanel::left("sidebar").exact_width(220.0).resizable(false).frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0, crate::visual::Palette::BORDER))).show(ctx,|ui|self.sidebar(ui));
             egui::TopBottomPanel::top("topbar")
                 .frame(egui::Frame::new().fill(egui::Color32::from_rgb(16, 17, 20)).inner_margin(egui::Margin::symmetric(22, 12)))
                 .show(ctx, |ui| {
