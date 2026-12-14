@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use std::{collections::VecDeque, time::{Duration, Instant}};
 use sysinfo::System;
 
 /// Lightweight system telemetry. Keeps one System instance because CPU usage
@@ -28,6 +28,22 @@ impl SystemMonitor {
         self.system.refresh_cpu_usage();
         self.system.refresh_memory();
         self.cpu_ready = true;
+        let cpus = self.system.cpus();
+        let cpu = if cpus.is_empty() {
+            0.0
+        } else {
+            cpus.iter().map(|core| core.cpu_usage()).sum::<f32>() / cpus.len() as f32 / 100.0
+        };
+        let total_memory = self.system.total_memory();
+        let memory = if total_memory == 0 {
+            0.0
+        } else {
+            self.system.used_memory() as f32 / total_memory as f32
+        };
+        if self.history.len() == 60 {
+            self.history.pop_front();
+        }
+        self.history.push_back((cpu.clamp(0.0, 1.0), memory.clamp(0.0, 1.0)));
         self.last_refresh = Instant::now();
     }
 
@@ -63,6 +79,10 @@ impl SystemMonitor {
         let total = self.system.total_memory();
         if total == 0 { return 0.0; }
         (self.system.used_memory() as f32 / total as f32).clamp(0.0, 1.0)
+    }
+
+    pub fn history(&self) -> Vec<(f32, f32)> {
+        self.history.iter().copied().collect()
     }
 
     pub fn logical_cores(&self) -> usize {

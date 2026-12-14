@@ -116,7 +116,7 @@ impl HertzTuneApp {
                     ui.label(egui::RichText::new("●  LOCAL SESSION").size(8.0).strong().color(egui::Color32::from_rgb(62, 145, 255)));
                     ui.add_space(4.0);
                     ui.label(egui::RichText::new("Windows 10 / 11 · x64").size(8.0).color(egui::Color32::from_rgb(142, 151, 165)));
-                    ui.label(egui::RichText::new("EARLY ACCESS · 0.1.0").size(7.5).color(egui::Color32::from_rgb(95, 106, 123)));
+                    ui.label(egui::RichText::new(format!("HERTZTUNE · v{}", env!("CARGO_PKG_VERSION"))).size(7.5).strong().color(crate::visual::Palette::MUTED));
                 });
         });
     }
@@ -145,7 +145,7 @@ impl HertzTuneApp {
 
         ui.columns(3, |columns| {
             crate::visual::card_accent().show(&mut columns[0], |ui| {
-                ui.set_min_height(172.0);
+                ui.set_min_height(156.0);
                 kicker(ui, "БЫСТРЫЙ ДОСТУП");
                 ui.add_space(11.0);
                 ui.label(egui::RichText::new("Настройте систему").size(19.0).strong().color(crate::visual::Palette::TEXT));
@@ -193,7 +193,7 @@ impl HertzTuneApp {
         ui.add_space(14.0);
         ui.columns(2, |columns| {
             crate::visual::card().show(&mut columns[0], |ui| {
-                ui.set_min_height(188.0);
+                ui.set_min_height(180.0);
                 ui.horizontal(|ui| {
                     kicker(ui, "КАТЕГОРИИ НАСТРОЕК");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -225,7 +225,7 @@ impl HertzTuneApp {
             });
             crate::visual::card().show(&mut columns[1], |ui| {
                 ui.set_min_height(188.0);
-                kicker(ui, "СВЕДЕНИЯ О СИСТЕМЕ");
+                kicker(ui, "СИСТЕМА И ПРОИЗВОДИТЕЛЬНОСТЬ");
                 ui.add_space(13.0);
                 ui.horizontal(|ui| {
                     for (label, value) in [
@@ -242,9 +242,14 @@ impl HertzTuneApp {
                         ui.add_space(9.0);
                     }
                 });
-                ui.add_space(12.0);
+                ui.add_space(8.0);
                 ui.label(egui::RichText::new(self.monitor.os_label()).size(9.0).color(crate::visual::Palette::MUTED));
-                ui.label(egui::RichText::new(format!("HertzTune  ·  v{}", env!("CARGO_PKG_VERSION"))).size(9.0).strong().color(crate::visual::Palette::BLUE));
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("CPU").size(8.0).strong().color(crate::visual::Palette::CYAN));
+                    ui.label(egui::RichText::new("RAM").size(8.0).strong().color(crate::visual::Palette::BLUE));
+                    ui.label(egui::RichText::new("· история за последнюю минуту").size(8.0).color(crate::visual::Palette::MUTED));
+                });
+                crate::visual::HertzRender::sparkline(ui, &self.monitor.history(), 58.0);
             });
         });
         ui.add_space(13.0);

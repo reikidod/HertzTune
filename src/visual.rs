@@ -97,6 +97,36 @@ impl HertzRender {
         );
     }
 
+    /// Draws CPU and memory history as two lightweight painter-based curves.
+    pub fn sparkline(ui: &mut egui::Ui, samples: &[(f32, f32)], height: f32) {
+        let width = ui.available_width();
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height.max(28.0)), egui::Sense::hover());
+        let painter = ui.painter();
+        painter.rect_filled(rect, 4.0, egui::Color32::from_rgb(19, 24, 32));
+        let inset = egui::vec2(5.0, 5.0);
+        let plot = rect.shrink2(inset);
+        for fraction in [0.25_f32, 0.5, 0.75] {
+            let y = egui::lerp(plot.bottom()..=plot.top(), fraction);
+            painter.line_segment(
+                [egui::pos2(plot.left(), y), egui::pos2(plot.right(), y)],
+                egui::Stroke::new(0.5_f32, egui::Color32::from_rgb(42, 51, 65)),
+            );
+        }
+        if samples.len() < 2 { return; }
+        let draw_series = |index: usize, color: egui::Color32| {
+            let points: Vec<egui::Pos2> = samples.iter().enumerate().map(|(i, sample)| {
+                let x = plot.left() + plot.width() * i as f32 / (samples.len() - 1) as f32;
+                let value = if index == 0 { sample.0 } else { sample.1 }.clamp(0.0, 1.0);
+                egui::pos2(x, plot.bottom() - plot.height() * value)
+            }).collect();
+            for pair in points.windows(2) {
+                painter.line_segment([pair[0], pair[1]], egui::Stroke::new(1.8_f32, color));
+            }
+        };
+        draw_series(0, Palette::CYAN);
+        draw_series(1, Palette::BLUE);
+    }
+
     /// Draws a compact, animated telemetry meter with a custom painter.
     pub fn meter(ui: &mut egui::Ui, value: f32, color: egui::Color32, height: f32) {
         let (rect, _) = ui.allocate_exact_size(
