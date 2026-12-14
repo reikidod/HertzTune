@@ -23,6 +23,7 @@ pub struct HertzTuneApp {
 impl HertzTuneApp {
     pub fn new() -> Self {
         let config = persistence::load_config().unwrap_or_default();
+        let (update_sender, update_receiver) = std::sync::mpsc::channel();
         Self {
             page: Page::Home,
             catalog: model::catalog(),
@@ -31,9 +32,14 @@ impl HertzTuneApp {
             confirm_id: None,
             risk_acknowledged: config.risk_acknowledged,
             risk_checked: false,
-            monitor: SystemMonitor::new(),\n            update_status: "Ожидает проверки.".into(),\n            update_running: false,\n            update_receiver,\n            update_sender,
+            monitor: SystemMonitor::new(),
+            update_status: "Ожидает проверки.".into(),
+            update_running: false,
+            update_receiver,
+            update_sender,
         }
     }
+
     fn disclaimer(&mut self, ui: &mut egui::Ui) {
         ui.vertical_centered(|ui| {
             ui.add_space(70.0);
