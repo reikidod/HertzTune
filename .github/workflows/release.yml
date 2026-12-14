@@ -24,10 +24,10 @@ jobs:
         shell: pwsh
         run: |
           $cargo = Get-Content Cargo.toml -Raw
-          if ("\${{ github.event_name }}" -eq "workflow_dispatch") {
-            $tag = "\${{ github.event.inputs.tag }}"
-          } elseif ("\${{ github.ref_type }}" -eq "tag") {
-            $tag = "\${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ github.event.inputs.tag }}"
+          } elseif ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
           } else {
             $match = [regex]::Match($cargo, 'version\s*=\s*"([^"]+)"')
             if (-not $match.Success) { throw "Cargo.toml version not found" }
@@ -63,9 +63,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: \${{ steps.version.outputs.tag }}
-          target_commitish: \${{ github.sha }}
-          name: HertzTune \${{ steps.version.outputs.tag }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: HertzTune ${{ steps.version.outputs.tag }}
           make_latest: true
           files: |
             dist/HertzTune-Portable-x64.zip
