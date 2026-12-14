@@ -122,22 +122,21 @@ impl HertzTuneApp {
     }
 
     fn home(&mut self, ui: &mut egui::Ui) {
-        let p = crate::visual::Palette;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 kicker(ui, "01  /  SYSTEM OVERVIEW");
                 ui.add_space(5.0);
-                ui.heading(egui::RichText::new("Панель управления").size(27.0).strong().color(p::TEXT));
-                ui.label(egui::RichText::new("Мониторинг состояния Windows и быстрый доступ к настройкам.").size(11.0).color(p::MUTED));
+                ui.heading(egui::RichText::new("Панель управления").size(27.0).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new("Мониторинг состояния Windows и быстрый доступ к настройкам.").size(11.0).color(crate::visual::Palette::MUTED));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                egui::Frame::new().fill(p::BLUE_SOFT)
-                    .stroke(egui::Stroke::new(1.0, p::BORDER_ACCENT))
+                egui::Frame::new().fill(crate::visual::Palette::BLUE_SOFT)
+                    .stroke(egui::Stroke::new(1.0, crate::visual::Palette::BORDER_ACCENT))
                     .corner_radius(egui::CornerRadius::same(5))
                     .inner_margin(egui::Margin::symmetric(11, 8)).show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.painter().circle_filled(ui.cursor().left_center() + egui::vec2(4.0, 0.0), 3.0, p::BLUE);
-                            ui.label(egui::RichText::new("ЛОКАЛЬНАЯ СЕССИЯ").size(8.0).strong().color(p::TEXT));
+                            ui.painter().circle_filled(ui.cursor().left_center() + egui::vec2(4.0, 0.0), 3.0, crate::visual::Palette::BLUE);
+                            ui.label(egui::RichText::new("ЛОКАЛЬНАЯ СЕССИЯ").size(8.0).strong().color(crate::visual::Palette::TEXT));
                         });
                     });
             });
@@ -149,45 +148,45 @@ impl HertzTuneApp {
                 ui.set_min_height(172.0);
                 kicker(ui, "БЫСТРЫЙ ДОСТУП");
                 ui.add_space(11.0);
-                ui.label(egui::RichText::new("Настройте систему").size(19.0).strong().color(p::TEXT));
-                ui.label(egui::RichText::new("Выберите отдельные параметры Windows и применяйте только нужные изменения.").size(10.0).color(p::MUTED));
+                ui.label(egui::RichText::new("Настройте систему").size(19.0).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new("Выберите отдельные параметры Windows и применяйте только нужные изменения.").size(10.0).color(crate::visual::Palette::MUTED));
                 ui.add_space(13.0);
-                if ui.add_sized([ui.available_width(), 37.0], egui::Button::new(egui::RichText::new("ОТКРЫТЬ КАТАЛОГ  →").strong().size(10.0)).fill(p::BLUE)).clicked() {
+                if ui.add_sized([ui.available_width(), 37.0], egui::Button::new(egui::RichText::new("ОТКРЫТЬ КАТАЛОГ  →").strong().size(10.0)).fill(crate::visual::Palette::BLUE)).clicked() {
                     self.page = Page::Tweaks;
                 }
                 ui.add_space(9.0);
-                ui.label(egui::RichText::new(format!("{} доступных параметров", self.catalog.len())).size(9.0).color(p::MUTED));
+                ui.label(egui::RichText::new(format!("{} доступных параметров", self.catalog.len())).size(9.0).color(crate::visual::Palette::MUTED));
             });
             crate::visual::card().show(&mut columns[1], |ui| {
                 ui.set_min_height(172.0);
                 kicker(ui, "ОПЕРАТИВНАЯ ПАМЯТЬ");
                 ui.add_space(11.0);
-                ui.label(egui::RichText::new(self.monitor.memory_label()).size(21.0).strong().color(p::TEXT));
+                ui.label(egui::RichText::new(self.monitor.memory_label()).size(21.0).strong().color(crate::visual::Palette::TEXT));
                 ui.add_space(5.0);
-                ui.add(egui::ProgressBar::new(self.monitor.memory_fraction()).fill(p::BLUE).desired_height(7.0).show_percentage());
+                ui.add(egui::ProgressBar::new(self.monitor.memory_fraction()).fill(crate::visual::Palette::BLUE).desired_height(7.0).show_percentage());
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("ЗАГРУЗКА CPU").size(8.0).strong().color(p::BLUE));
+                    ui.label(egui::RichText::new("ЗАГРУЗКА CPU").size(8.0).strong().color(crate::visual::Palette::BLUE));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(self.monitor.cpu_label()).size(14.0).strong().color(p::TEXT));
+                        ui.label(egui::RichText::new(self.monitor.cpu_label()).size(14.0).strong().color(crate::visual::Palette::TEXT));
                     });
                 });
-                ui.add(egui::ProgressBar::new(self.monitor.cpu_fraction()).fill(p::CYAN).desired_height(6.0));
+                ui.add(egui::ProgressBar::new(self.monitor.cpu_fraction()).fill(crate::visual::Palette::CYAN).desired_height(6.0));
                 ui.add_space(5.0);
-                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(9.0).color(p::MUTED));
+                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(9.0).color(crate::visual::Palette::MUTED));
             });
             crate::visual::card().show(&mut columns[2], |ui| {
                 ui.set_min_height(172.0);
                 kicker(ui, "РЕЗЕРВИРОВАНИЕ И ОТКАТ");
                 ui.add_space(11.0);
-                ui.label(egui::RichText::new("Контроль изменений").size(18.0).strong().color(p::TEXT));
-                ui.label(egui::RichText::new("Исходные значения сохраняются перед поддерживаемыми операциями.").size(10.0).color(p::MUTED));
+                ui.label(egui::RichText::new("Контроль изменений").size(18.0).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new("Исходные значения сохраняются перед поддерживаемыми операциями.").size(10.0).color(crate::visual::Palette::MUTED));
                 ui.add_space(14.0);
                 if ui.add_sized([ui.available_width(), 35.0], egui::Button::new("ОТКРЫТЬ ЖУРНАЛ  →")).clicked() {
                     self.page = Page::History;
                 }
                 ui.add_space(7.0);
-                ui.label(egui::RichText::new("Доступен откат сохранённых состояний").size(9.0).color(p::MUTED));
+                ui.label(egui::RichText::new("Доступен откат сохранённых состояний").size(9.0).color(crate::visual::Palette::MUTED));
             });
         });
 
@@ -198,7 +197,7 @@ impl HertzTuneApp {
                 ui.horizontal(|ui| {
                     kicker(ui, "КАТЕГОРИИ НАСТРОЕК");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(format!("{} В КАТАЛОГЕ", self.catalog.len())).size(8.0).strong().color(p::BLUE));
+                        ui.label(egui::RichText::new(format!("{} В КАТАЛОГЕ", self.catalog.len())).size(8.0).strong().color(crate::visual::Palette::BLUE));
                     });
                 });
                 ui.add_space(10.0);
@@ -208,19 +207,19 @@ impl HertzTuneApp {
                     ("Интерфейс Windows", "Отклик и визуальные эффекты", "WINDOWS"),
                 ] {
                     ui.horizontal(|ui| {
-                        ui.painter().circle_filled(ui.cursor().left_center() + egui::vec2(5.0, 0.0), 3.0, p::BLUE);
+                        ui.painter().circle_filled(ui.cursor().left_center() + egui::vec2(5.0, 0.0), 3.0, crate::visual::Palette::BLUE);
                         ui.add_space(8.0);
                         ui.vertical(|ui| {
-                            ui.label(egui::RichText::new(title).size(11.0).strong().color(p::TEXT));
-                            ui.label(egui::RichText::new(subtitle).size(9.0).color(p::MUTED));
+                            ui.label(egui::RichText::new(title).size(11.0).strong().color(crate::visual::Palette::TEXT));
+                            ui.label(egui::RichText::new(subtitle).size(9.0).color(crate::visual::Palette::MUTED));
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(egui::RichText::new(category).size(8.0).color(p::MUTED));
+                            ui.label(egui::RichText::new(category).size(8.0).color(crate::visual::Palette::MUTED));
                         });
                     });
                     ui.add_space(9.0);
                 }
-                if ui.button(egui::RichText::new("Все настройки  →").size(10.0).strong().color(p::BLUE)).clicked() {
+                if ui.button(egui::RichText::new("Все настройки  →").size(10.0).strong().color(crate::visual::Palette::BLUE)).clicked() {
                     self.page = Page::Tweaks;
                 }
             });
@@ -235,8 +234,8 @@ impl HertzTuneApp {
                         ("ПОТОКИ", self.monitor.logical_cores().to_string()),
                     ] {
                         ui.vertical(|ui| {
-                            ui.label(egui::RichText::new(label).size(8.0).color(p::MUTED));
-                            ui.label(egui::RichText::new(value).size(13.0).strong().color(p::TEXT));
+                            ui.label(egui::RichText::new(label).size(8.0).color(crate::visual::Palette::MUTED));
+                            ui.label(egui::RichText::new(value).size(13.0).strong().color(crate::visual::Palette::TEXT));
                         });
                         ui.add_space(9.0);
                         ui.separator();
@@ -244,16 +243,16 @@ impl HertzTuneApp {
                     }
                 });
                 ui.add_space(12.0);
-                ui.label(egui::RichText::new(self.monitor.os_label()).size(9.0).color(p::MUTED));
-                ui.label(egui::RichText::new(format!("HertzTune  ·  v{}", env!("CARGO_PKG_VERSION"))).size(9.0).strong().color(p::BLUE));
+                ui.label(egui::RichText::new(self.monitor.os_label()).size(9.0).color(crate::visual::Palette::MUTED));
+                ui.label(egui::RichText::new(format!("HertzTune  ·  v{}", env!("CARGO_PKG_VERSION"))).size(9.0).strong().color(crate::visual::Palette::BLUE));
             });
         });
         ui.add_space(13.0);
-        egui::Frame::new().fill(p::SURFACE_RAISED).corner_radius(egui::CornerRadius::same(5))
+        egui::Frame::new().fill(crate::visual::Palette::SURFACE_RAISED).corner_radius(egui::CornerRadius::same(5))
             .inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("●").size(8.0).color(p::BLUE));
-                    ui.label(egui::RichText::new(&self.notice).size(9.0).color(p::MUTED));
+                    ui.label(egui::RichText::new("●").size(8.0).color(crate::visual::Palette::BLUE));
+                    ui.label(egui::RichText::new(&self.notice).size(9.0).color(crate::visual::Palette::MUTED));
                 });
             });
     }
