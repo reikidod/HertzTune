@@ -259,6 +259,7 @@ impl HertzTuneApp {
 
 impl eframe::App for HertzTuneApp {
     fn update(&mut self,ctx:&egui::Context,_frame:&mut eframe::Frame) {
+        crate::visual::HertzRender::paint_canvas(ctx);
         self.monitor.refresh_if_due();
         if let Ok(message) = self.update_receiver.try_recv() {
             self.update_status = message;
