@@ -106,7 +106,7 @@ impl HertzTuneApp {
                     ui.label(egui::RichText::new("●  LOCAL SESSION").size(8.0).strong().color(egui::Color32::from_rgb(62, 145, 255)));
                     ui.add_space(4.0);
                     ui.label(egui::RichText::new("Windows 10 / 11 · x64").size(8.0).color(egui::Color32::from_rgb(142, 151, 165)));
-                    ui.label(egui::RichText::new("EARLY ACCESS · 0.1.0_f32").size(7.5).color(egui::Color32::from_rgb(95, 106, 123)));
+                    ui.label(egui::RichText::new("EARLY ACCESS · 0.1.0").size(7.5).color(egui::Color32::from_rgb(95, 106, 123)));
                 });
         });
     }
@@ -173,7 +173,7 @@ impl HertzTuneApp {
             for tweak in list{
                 let has_backup=matches!(persistence::load_backup(tweak.id),Ok(Some(_)));
                 let is_applied=matches!(engine::is_applied(&tweak),Ok(true));
-                egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(48,52,61))).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
+                crate::visual::card().show(ui,|ui|{
                     ui.horizontal(|ui|{
                         ui.vertical(|ui|{
                             ui.label(egui::RichText::new(tweak.name).strong().size(14.0).color(egui::Color32::from_rgb(241,243,246)));
@@ -225,7 +225,7 @@ impl HertzTuneApp {
             .show(ui, |ui| {
                 ui.label(egui::RichText::new("О ПРОГРАММЕ").size(8.5).strong().color(egui::Color32::from_rgb(92, 160, 245)));
                 ui.add_space(6.0);
-                ui.label(egui::RichText::new("HertzTune 0.1.0_f32 · Early Access").size(12.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
+                ui.label(egui::RichText::new("HertzTune 0.1.0 · Early Access").size(12.0).strong().color(egui::Color32::from_rgb(241, 243, 246)));
                 ui.label(egui::RichText::new("Windows Performance & Latency Toolkit").size(10.0).color(egui::Color32::from_rgb(160, 165, 174)));
                 ui.hyperlink_to("Исходный код на GitHub", "https://github.com/reikidod/HertzTune");
             });
@@ -318,50 +318,24 @@ fn sidebar_section(ui: &mut egui::Ui, title: &str) {
 }
 
 fn sidebar_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
-    let fill = if selected { egui::Color32::from_rgb(24, 48, 79) } else { egui::Color32::TRANSPARENT };
-    let text = if selected { egui::Color32::from_rgb(111, 177, 255) } else { egui::Color32::from_rgb(166, 174, 187) };
-    let stroke = if selected { egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(42, 91, 148)) } else { egui::Stroke::NONE };
-    let response = egui::Frame::new()
-        .fill(fill)
-        .stroke(stroke)
-        .inner_margin(egui::Margin::symmetric(10, 8))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(icon).size(15.0).strong().color(text));
-                ui.add_space(7.0);
-                ui.label(egui::RichText::new(title).size(11.0).strong().color(text));
-            });
-        }).response.interact(egui::Sense::click());
-    response.clicked()
+    crate::visual::nav_item(ui, icon, title, selected)
 }
 
 fn kicker(ui:&mut egui::Ui,text:&str){ui.label(egui::RichText::new(text).size(8.5).strong().color(egui::Color32::from_rgb(62,145,255)));}
 fn metric(ui:&mut egui::Ui,value:&str,title:&str,detail:&str){
-    egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).stroke(egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(48,52,61))).inner_margin(egui::Margin::same(13)).show(ui,|ui|{
+    crate::visual::card().show(ui,|ui|{
         ui.label(egui::RichText::new(value).size(27.0).strong().color(egui::Color32::from_rgb(62,145,255)));
         ui.label(egui::RichText::new(title).size(8.0).strong().color(egui::Color32::from_rgb(220,224,232)));
         ui.label(egui::RichText::new(detail).size(9.0).color(egui::Color32::from_rgb(112,119,130)));
     });
 }
 fn step(ui:&mut egui::Ui,n:&str,title:&str,detail:&str){
-    egui::Frame::group(ui.style()).fill(egui::Color32::from_rgb(26,29,35)).inner_margin(egui::Margin::same(10)).show(ui,|ui|{
+    crate::visual::card_compact().show(ui,|ui|{
         ui.label(egui::RichText::new(n).size(10.0).strong().color(egui::Color32::from_rgb(62,145,255)));
         ui.label(egui::RichText::new(title).size(10.0).strong().color(egui::Color32::from_rgb(241,243,246)));
         ui.label(egui::RichText::new(detail).size(8.0).color(egui::Color32::from_rgb(112,119,130)));
     });
 }
-pub fn configure_theme(ctx:&egui::Context){
-    let mut v=egui::Visuals::dark();
-    v.panel_fill=egui::Color32::from_rgb(16,17,20);
-    v.window_fill=egui::Color32::from_rgb(26,29,35);
-    v.extreme_bg_color=egui::Color32::from_rgb(16,17,20);
-    v.faint_bg_color=egui::Color32::from_rgb(26,29,35);
-    v.widgets.inactive.bg_fill=egui::Color32::from_rgb(26,29,35);
-    v.widgets.inactive.fg_stroke.color=egui::Color32::from_rgb(220,224,232);
-    v.widgets.hovered.bg_fill=egui::Color32::from_rgb(38,70,108);
-    v.widgets.active.bg_fill=egui::Color32::from_rgb(22,119,255);
-    v.selection.bg_fill=egui::Color32::from_rgb(22,119,255);
-    v.window_stroke=egui::Stroke::new(1.0_f32,egui::Color32::from_rgb(48,52,61));
-    ctx.set_visuals(v);
+pub fn configure_theme(ctx: &egui::Context) {
+    ctx.set_visuals(crate::visual::theme());
 }
