@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">HertzTune</title>
+  <path fill="#f4f6fa" d="M22 96 35 25h19L41 96H22Zm31-40h36l-4 18H49l4-18Z"/>
+  <path fill="#1677ff" d="M69 25h49l-4 19H65l4-19Zm20 0h19L92 96H73l16-71Z"/>
+  <path fill="#1677ff" d="m52 96 18-18-4 25-18 17 4-24Z"/>
+</svg>
