@@ -214,41 +214,96 @@ impl HertzTuneApp {
             });
     }
 
-    fn tweaks(&mut self, ui:&mut egui::Ui) {
-        kicker(ui,"02 / TUNING CATALOG");
+    fn tweaks(&mut self, ui: &mut egui::Ui) {
+        kicker(ui, "02 / TUNING CATALOG");
         ui.add_space(7.0);
-        ui.heading(egui::RichText::new("Оптимизация Windows").size(29.0).strong().color(egui::Color32::from_rgb(241,243,246)));
-        ui.label(egui::RichText::new("Настройки применяются отдельно. Перед записью сохраняется исходное значение.").size(11.0).color(egui::Color32::from_rgb(160,165,174)));
-        ui.add_space(12.0);
-        ui.horizontal_wrapped(|ui|{
-            if ui.selectable_label(self.selected_category.is_none(),"ВСЕ").clicked(){self.selected_category=None;}
-            for c in [Category::Gaming,Category::Input,Category::Windows,Category::Accessibility]{
-                if ui.selectable_label(self.selected_category==Some(c),c.label().to_uppercase()).clicked(){self.selected_category=Some(c);}
-            }
+        ui.heading(egui::RichText::new("Оптимизация Windows").size(29.0).strong().color(crate::visual::Palette::TEXT));
+        ui.label(egui::RichText::new("Каталог параметров Windows с проверкой состояния и точечным откатом.").size(10.0).color(crate::visual::Palette::MUTED));
+        ui.add_space(14.0);
+
+        crate::visual::card().show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                let filters = [
+                    (None, "ВСЕ"),
+                    (Some(Category::Gaming), "ИГРЫ"),
+                    (Some(Category::Input), "ВВОД"),
+                    (Some(Category::Windows), "WINDOWS"),
+                    (Some(Category::Accessibility), "ДОСТУПНОСТЬ"),
+                ];
+                for (category, label) in filters {
+                    let selected = self.selected_category == category;
+                    if crate::visual::HertzRender::filter_chip(ui, label, selected) {
+                        self.selected_category = category;
+                    }
+                }
+            });
         });
-        ui.add_space(8.0);
-        egui::ScrollArea::vertical().show(ui,|ui|{
-            let list:Vec<Tweak>=self.catalog.iter().filter(|t|self.selected_category.map(|c|c==t.category).unwrap_or(true)).cloned().collect();
-            for tweak in list{
-                let has_backup=matches!(persistence::load_backup(tweak.id),Ok(Some(_)));
-                let is_applied=matches!(engine::is_applied(&tweak),Ok(true));
-                crate::visual::card().show(ui,|ui|{
-                    ui.horizontal(|ui|{
-                        ui.vertical(|ui|{
-                            ui.label(egui::RichText::new(tweak.name).strong().size(14.0).color(egui::Color32::from_rgb(241,243,246)));
-                            ui.label(egui::RichText::new(format!("{} / RISK: {}",tweak.category.label().to_uppercase(),tweak.risk.label().to_uppercase())).size(8.5).color(egui::Color32::from_rgb(112,119,130)));
-                            if is_applied{ui.label(egui::RichText::new("● ПРИМЕНЕНО · ОТКАТ ДОСТУПЕН").size(8.5).color(egui::Color32::from_rgb(62,145,255)));}
-                            else if has_backup{ui.label(egui::RichText::new("! ЗНАЧЕНИЕ ИЗМЕНИЛОСЬ · ПРОВЕРЬТЕ ОТКАТ").size(8.5).color(egui::Color32::from_rgb(230,185,90)));}
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
-                            if ui.add_enabled(has_backup,egui::Button::new("ОТКАТИТЬ")).clicked(){self.confirm_id=Some(format!("revert:{}",tweak.id));}
-                            if ui.add_enabled(!has_backup,egui::Button::new(egui::RichText::new("ПРИМЕНИТЬ").color(egui::Color32::from_rgb(62,145,255)))).clicked(){self.confirm_id=Some(format!("apply:{}",tweak.id));}
+        ui.add_space(10.0);
+
+        let list: Vec<Tweak> = self.catalog.iter()
+            .filter(|t| self.selected_category.map(|c| c == t.category).unwrap_or(true))
+            .cloned().collect();
+
+        egui::Frame::new().fill(crate::visual::Palette::SURFACE_RAISED)
+            .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+            .corner_radius(egui::CornerRadius::same(5))
+            .inner_margin(egui::Margin::symmetric(12, 9))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("ПАРАМЕТР").size(8.0).strong().color(crate::visual::Palette::MUTED));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(egui::RichText::new(format!("{} ПОЗИЦИЙ", list.len())).size(8.0).strong().color(crate::visual::Palette::BLUE));
+                    });
+                });
+            });
+        ui.add_space(3.0);
+
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            for (index, tweak) in list.iter().enumerate() {
+                let has_backup = matches!(persistence::load_backup(tweak.id), Ok(Some(_)));
+                let is_applied = matches!(engine::is_applied(tweak), Ok(true));
+                let row_fill = if index % 2 == 0 { crate::visual::Palette::SURFACE } else { crate::visual::Palette::CANVAS };
+                egui::Frame::new().fill(row_fill)
+                    .stroke(egui::Stroke::new(0.5_f32, crate::visual::Palette::BORDER))
+                    .inner_margin(egui::Margin::symmetric(12, 10))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.allocate_ui_with_layout(
+                                egui::vec2((ui.available_width() * 0.52).max(190.0), 52.0),
+                                egui::Layout::top_down(egui::Align::Min),
+                                |ui| {
+                                    ui.label(egui::RichText::new(tweak.name).size(12.0).strong().color(crate::visual::Palette::TEXT));
+                                    ui.label(egui::RichText::new(tweak.description).size(9.0).color(crate::visual::Palette::MUTED));
+                                },
+                            );
+                            ui.separator();
+                            ui.allocate_ui_with_layout(egui::vec2(88.0, 52.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+                                ui.label(egui::RichText::new(tweak.category.label().to_uppercase()).size(8.0).strong().color(crate::visual::Palette::BLUE));
+                                ui.label(egui::RichText::new(format!("РИСК: {}", tweak.risk.label().to_uppercase())).size(8.0).color(crate::visual::Palette::MUTED));
+                            });
+                            ui.separator();
+                            ui.allocate_ui_with_layout(egui::vec2(105.0, 52.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+                                let (status, color) = if is_applied {
+                                    ("ПРИМЕНЕНО", egui::Color32::from_rgb(90, 190, 135))
+                                } else if has_backup {
+                                    ("ТРЕБУЕТ ОТКАТА", egui::Color32::from_rgb(230, 185, 90))
+                                } else {
+                                    ("НЕ ПРИМЕНЕНО", crate::visual::Palette::MUTED)
+                                };
+                                ui.label(egui::RichText::new(status).size(8.0).strong().color(color));
+                                ui.label(egui::RichText::new(if has_backup { "Backup сохранён" } else { "Без изменений" }).size(8.0).color(crate::visual::Palette::MUTED));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if ui.add_enabled(has_backup, egui::Button::new("ОТКАТ")).clicked() {
+                                    self.confirm_id = Some(format!("revert:{}", tweak.id));
+                                }
+                                if ui.add_enabled(!has_backup, egui::Button::new(egui::RichText::new("ПРИМЕНИТЬ").color(crate::visual::Palette::BLUE))).clicked() {
+                                    self.confirm_id = Some(format!("apply:{}", tweak.id));
+                                }
+                            });
                         });
                     });
-                    ui.add_space(7.0);
-                    ui.label(egui::RichText::new(tweak.description).size(11.0).color(egui::Color32::from_rgb(160,165,174)));
-                });
-                ui.add_space(7.0);
+                ui.add_space(2.0);
             }
         });
     }
@@ -300,40 +355,59 @@ impl HertzTuneApp {
         kicker(ui, "03 / ACTIVITY LOG");
         ui.add_space(6.0);
         ui.heading(egui::RichText::new("Журнал операций").size(27.0).strong().color(crate::visual::Palette::TEXT));
-        ui.label(egui::RichText::new("История применённых настроек и результатов операций.").size(10.0).color(crate::visual::Palette::MUTED));
-        ui.add_space(16.0);
+        ui.label(egui::RichText::new("Хронология применений и откатов с результатом каждой операции.").size(10.0).color(crate::visual::Palette::MUTED));
+        ui.add_space(14.0);
         match persistence::read_history() {
             Ok(items) if items.is_empty() => {
                 crate::visual::card().show(ui, |ui| {
                     ui.vertical_centered(|ui| {
-                        ui.add_space(20.0);
+                        ui.add_space(24.0);
                         ui.label(egui::RichText::new("История пока пуста").size(16.0).strong().color(crate::visual::Palette::TEXT));
                         ui.label(egui::RichText::new("После применения или отката твиков события появятся здесь.").size(10.0).color(crate::visual::Palette::MUTED));
-                        ui.add_space(20.0);
+                        ui.add_space(24.0);
                     });
                 });
             }
             Ok(items) => {
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(format!("{} ЗАПИСЕЙ", items.len())).size(8.0).strong().color(crate::visual::Palette::BLUE));
-                });
-                ui.add_space(8.0);
-                for item in items.iter().rev().take(100) {
-                    crate::visual::card().show(ui, |ui| {
+                egui::Frame::new().fill(crate::visual::Palette::SURFACE_RAISED)
+                    .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+                    .inner_margin(egui::Margin::symmetric(12, 8))
+                    .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                ui.label(egui::RichText::new(&item.action).size(11.0).strong().color(crate::visual::Palette::TEXT));
-                                ui.label(egui::RichText::new(&item.tweak_id).size(9.0).color(crate::visual::Palette::BLUE));
-                            });
+                            ui.label(egui::RichText::new("СОБЫТИЕ").size(8.0).strong().color(crate::visual::Palette::MUTED));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                ui.label(egui::RichText::new(&item.timestamp).size(8.0).color(crate::visual::Palette::MUTED));
+                                ui.label(egui::RichText::new(format!("{} ЗАПИСЕЙ", items.len())).size(8.0).strong().color(crate::visual::Palette::BLUE));
                             });
                         });
-                        ui.add_space(5.0);
-                        ui.label(egui::RichText::new(&item.detail).size(10.0).color(crate::visual::Palette::MUTED));
                     });
-                    ui.add_space(6.0);
-                }
+                ui.add_space(3.0);
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    for (index, item) in items.iter().rev().take(200).enumerate() {
+                        let fill = if index % 2 == 0 { crate::visual::Palette::SURFACE } else { crate::visual::Palette::CANVAS };
+                        egui::Frame::new().fill(fill)
+                            .stroke(egui::Stroke::new(0.5_f32, crate::visual::Palette::BORDER))
+                            .inner_margin(egui::Margin::symmetric(12, 9))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.allocate_ui_with_layout(egui::vec2(105.0, 38.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+                                        let (label, color) = if item.action == "apply" {
+                                            ("ПРИМЕНЕНИЕ", crate::visual::Palette::BLUE)
+                                        } else {
+                                            ("ОТКАТ", egui::Color32::from_rgb(90, 190, 135))
+                                        };
+                                        ui.label(egui::RichText::new(label).size(8.0).strong().color(color));
+                                        ui.label(egui::RichText::new(&item.timestamp).size(8.0).color(crate::visual::Palette::MUTED));
+                                    });
+                                    ui.separator();
+                                    ui.vertical(|ui| {
+                                        ui.label(egui::RichText::new(&item.tweak_id).size(10.0).strong().color(crate::visual::Palette::TEXT));
+                                        ui.label(egui::RichText::new(&item.detail).size(9.0).color(crate::visual::Palette::MUTED));
+                                    });
+                                });
+                            });
+                        ui.add_space(2.0);
+                    }
+                });
             }
             Err(error) => {
                 crate::visual::card().show(ui, |ui| {

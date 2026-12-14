@@ -148,6 +148,19 @@ impl HertzRender {
         draw_series(1, Palette::BLUE);
     }
 
+    /// Compact animated filter chip for category selection.
+    pub fn filter_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> bool {
+        let galley = ui.painter().layout_no_wrap(label.to_owned(), egui::FontId::proportional(8.5), Palette::TEXT);
+        let size = egui::vec2(galley.size().x + 22.0, 27.0);
+        let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
+        let fill = if selected { Palette::BLUE_SOFT } else { mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover) };
+        let stroke = if selected { Palette::BORDER_ACCENT } else { Palette::BORDER };
+        ui.painter().rect(rect, 5.0, fill, egui::Stroke::new(1.0_f32, stroke), egui::StrokeKind::Inside);
+        ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, label, egui::FontId::proportional(8.5), if selected { Palette::BLUE } else { Palette::MUTED });
+        response.clicked()
+    }
+
     /// Draws a compact, animated telemetry meter with a custom painter.
     pub fn meter(ui: &mut egui::Ui, value: f32, color: egui::Color32, height: f32) {
         let (rect, _) = ui.allocate_exact_size(
