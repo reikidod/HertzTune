@@ -142,7 +142,7 @@ pub fn metric_card(ui: &mut egui::Ui, value: &str, title: &str, detail: &str) {
 
 
 fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color: egui::Color32) {
-    use egui::{pos2, vec2, Stroke};
+    use egui::{vec2, Stroke};
     let stroke = Stroke::new(1.5, color);
     let line = |a: egui::Pos2, b: egui::Pos2| painter.line_segment([a, b], stroke);
     match icon {
