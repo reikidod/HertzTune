@@ -114,13 +114,14 @@ impl HertzRender {
         }
         if samples.len() < 2 { return; }
         let draw_series = |index: usize, color: egui::Color32| {
-            let points: Vec<egui::Pos2> = samples.iter().enumerate().map(|(i, sample)| {
-                let x = plot.left() + plot.width() * i as f32 / (samples.len() - 1) as f32;
-                let value = if index == 0 { sample.0 } else { sample.1 }.clamp(0.0, 1.0);
-                egui::pos2(x, plot.bottom() - plot.height() * value)
-            }).collect();
-            for pair in points.windows(2) {
-                painter.line_segment([pair[0], pair[1]], egui::Stroke::new(1.8_f32, color));
+            for (i, pair) in samples.windows(2).enumerate() {
+                let x0 = plot.left() + plot.width() * i as f32 / (samples.len() - 1) as f32;
+                let x1 = plot.left() + plot.width() * (i + 1) as f32 / (samples.len() - 1) as f32;
+                let value0 = if index == 0 { pair[0].0 } else { pair[0].1 }.clamp(0.0, 1.0);
+                let value1 = if index == 0 { pair[1].0 } else { pair[1].1 }.clamp(0.0, 1.0);
+                let point0 = egui::pos2(x0, plot.bottom() - plot.height() * value0);
+                let point1 = egui::pos2(x1, plot.bottom() - plot.height() * value1);
+                painter.line_segment([point0, point1], egui::Stroke::new(1.8_f32, color));
             }
         };
         draw_series(0, Palette::CYAN);
