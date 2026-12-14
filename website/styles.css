@@ -43,3 +43,67 @@
   .brand img{width:36px;height:36px;transform:scale(1.35)}
   .approach-mark{width:132px;height:132px;flex-basis:132px;margin:0 auto 25px}
 }
+
+
+/* Brand assets: use the vector mark at native CSS dimensions. */
+.brand img,
+.window-brand img,
+.approach-mark img,
+.cta-content > img,
+.footer-brand-block .brand img {
+  display: block;
+  object-fit: contain;
+  flex: 0 0 auto;
+  transform: none;
+  image-rendering: auto;
+}
+.brand img { width: 42px; height: 42px; }
+.window-brand img { width: 23px; height: 23px; }
+.approach-mark {
+  width: 150px;
+  height: 150px;
+  flex: 0 0 150px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.approach-mark img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+}
+.cta-content > img {
+  width: 70px;
+  height: 70px;
+  margin-bottom: 25px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.feature-icon {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+  font-size: 22px;
+}
+.step-icon {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 34px;
+  line-height: 1;
+  font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+}
+@media (max-width: 700px) {
+  .brand img { width: 36px; height: 36px; }
+  .approach-mark {
+    width: 112px;
+    height: 112px;
+    flex-basis: 112px;
+    margin: 0 0 24px;
+  }
+}
