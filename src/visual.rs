@@ -43,13 +43,7 @@ impl HertzRender {
             );
             painter.rect_filled(marker, 1.0, Palette::BLUE);
         }
-        painter.text(
-            rect.left_center() + egui::vec2(13.0, 0.0),
-            egui::Align2::LEFT_CENTER,
-            icon,
-            egui::FontId::proportional(15.0),
-            foreground,
-        );
+        draw_nav_icon(painter, rect.left_center() + egui::vec2(19.0, 0.0), icon, foreground);
         painter.text(
             rect.left_center() + egui::vec2(42.0, 0.0),
             egui::Align2::LEFT_CENTER,
@@ -144,4 +138,40 @@ pub fn metric_card(ui: &mut egui::Ui, value: &str, title: &str, detail: &str) {
         ui.label(egui::RichText::new(title).size(8.0).strong().color(Palette::TEXT));
         ui.label(egui::RichText::new(detail).size(9.0).color(Palette::MUTED));
     });
+}
+
+
+fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color: egui::Color32) {
+    use egui::{pos2, vec2, Stroke};
+    let stroke = Stroke::new(1.5, color);
+    let line = |a: egui::Pos2, b: egui::Pos2| painter.line_segment([a, b], stroke);
+    match icon {
+        "grid" => {
+            for x in [-5.0, 2.0] { for y in [-5.0, 2.0] {
+                painter.rect_stroke(egui::Rect::from_min_size(center + vec2(x, y), vec2(4.0, 4.0)), 1.0, stroke, egui::StrokeKind::Inside);
+            }}
+        }
+        "sliders" => {
+            for (y, x) in [(-5.0, -2.0), (0.0, 3.0), (5.0, -4.0)] {
+                line(center + vec2(-7.0, y), center + vec2(7.0, y));
+                painter.circle_filled(center + vec2(x, y), 2.2, crate::visual::Palette::SURFACE);
+                painter.circle_stroke(center + vec2(x, y), 2.2, stroke);
+            }
+        }
+        "history" => {
+            painter.circle_stroke(center, 6.5, stroke);
+            line(center, center + vec2(0.0, -4.0));
+            line(center, center + vec2(4.0, 2.0));
+            line(center + vec2(-8.0, -5.0), center + vec2(-8.0, -1.0));
+        }
+        "settings" => {
+            painter.circle_stroke(center, 6.0, stroke);
+            painter.circle_stroke(center, 2.3, stroke);
+            for angle in [0.0_f32, 1.57, 3.14, 4.71] {
+                let direction = vec2(angle.cos(), angle.sin());
+                line(center + direction * 7.0, center + direction * 9.0);
+            }
+        }
+        _ => { painter.circle_stroke(center, 6.0, stroke); }
+    }
 }
