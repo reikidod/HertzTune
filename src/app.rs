@@ -416,17 +416,6 @@ fn sidebar_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> b
 fn kicker(ui: &mut egui::Ui, text: &str) {
     crate::visual::eyebrow(ui, text);
 }
-fn metric(ui: &mut egui::Ui, value: &str, title: &str, detail: &str) {
-    crate::visual::metric_card(ui, value, title, detail);
-}
-
-fn step(ui:&mut egui::Ui,n:&str,title:&str,detail:&str){
-    crate::visual::card_compact().show(ui,|ui|{
-        ui.label(egui::RichText::new(n).size(10.0).strong().color(egui::Color32::from_rgb(62,145,255)));
-        ui.label(egui::RichText::new(title).size(10.0).strong().color(egui::Color32::from_rgb(241,243,246)));
-        ui.label(egui::RichText::new(detail).size(8.0).color(egui::Color32::from_rgb(112,119,130)));
-    });
-}
 pub fn configure_theme(ctx: &egui::Context) {
     ctx.set_visuals(crate::visual::theme());
 }
