@@ -112,13 +112,6 @@ pub fn card_accent() -> egui::Frame {
         .inner_margin(egui::Margin::same(17))
 }
 
-pub fn card_compact() -> egui::Frame {
-    egui::Frame::new()
-        .fill(Palette::SURFACE)
-        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
-        .inner_margin(egui::Margin::same(11))
-}
-
 pub fn eyebrow(ui: &mut egui::Ui, text: &str) {
     ui.label(
         egui::RichText::new(text)
@@ -132,18 +125,9 @@ pub fn nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> b
     HertzRender::nav_item(ui, icon, title, selected)
 }
 
-pub fn metric_card(ui: &mut egui::Ui, value: &str, title: &str, detail: &str) {
-    card().show(ui, |ui| {
-        ui.label(egui::RichText::new(value).size(27.0).strong().color(Palette::BLUE));
-        ui.label(egui::RichText::new(title).size(8.0).strong().color(Palette::TEXT));
-        ui.label(egui::RichText::new(detail).size(9.0).color(Palette::MUTED));
-    });
-}
-
-
 fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color: egui::Color32) {
     use egui::{vec2, Stroke};
-    let stroke = Stroke::new(1.5, color);
+    let stroke = Stroke::new(1.5_f32, color);
     let line = |a: egui::Pos2, b: egui::Pos2| painter.line_segment([a, b], stroke);
     match icon {
         "grid" => {
@@ -167,7 +151,7 @@ fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color:
         "settings" => {
             painter.circle_stroke(center, 6.0, stroke);
             painter.circle_stroke(center, 2.3, stroke);
-            for angle in [0.0_f32, 1.57, 3.14, 4.71] {
+            for angle in [0.0_f32, std::f32::consts::FRAC_PI_2, std::f32::consts::PI, 3.0 * std::f32::consts::FRAC_PI_2] {
                 let direction = vec2(angle.cos(), angle.sin());
                 line(center + direction * 7.0, center + direction * 9.0);
             }
