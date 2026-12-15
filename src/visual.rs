@@ -23,13 +23,13 @@ impl Palette {
 impl HertzRender {
     /// Draws a compact top navigation tab inspired by native desktop task managers.
     pub fn top_nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
-        let size = egui::vec2(116.0, 38.0);
+        let size = egui::vec2(122.0, 42.0);
         let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
         let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
         let fill = mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover * 0.8);
         let painter = ui.painter();
         if response.hovered() || selected {
-            painter.rect_filled(rect, 5.0, if selected { Palette::BLUE_SOFT } else { fill });
+            painter.rect_filled(rect, 9.0, if selected { Palette::BLUE_SOFT } else { fill });
         }
         let color = if selected { Palette::BLUE } else { Palette::MUTED };
         draw_nav_icon(painter, rect.left_center() + egui::vec2(15.0, 0.0), icon, color);
@@ -88,7 +88,7 @@ impl HertzRender {
         let width = ui.available_width();
         let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height.max(28.0)), egui::Sense::hover());
         let painter = ui.painter();
-        painter.rect_filled(rect, 4.0, egui::Color32::from_rgb(19, 24, 32));
+        painter.rect_filled(rect, 8.0, egui::Color32::from_rgb(19, 24, 32));
         let inset = egui::vec2(5.0, 5.0);
         let plot = rect.shrink2(inset);
         for fraction in [0.25_f32, 0.5, 0.75] {
@@ -162,13 +162,13 @@ pub fn theme() -> egui::Visuals {
     visuals.window_fill = Palette::SURFACE;
     visuals.extreme_bg_color = Palette::CANVAS;
     visuals.faint_bg_color = Palette::SURFACE;
-    visuals.widgets.noninteractive.bg_fill = Palette::SURFACE;
+    visuals.widgets.noninteractive.bg_fill = Palette::SURFACE;\n    visuals.widgets.noninteractive.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.noninteractive.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.inactive.bg_fill = Palette::SURFACE;
+    visuals.widgets.inactive.bg_fill = Palette::SURFACE;\n    visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.inactive.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.hovered.bg_fill = Palette::SURFACE_RAISED;
+    visuals.widgets.hovered.bg_fill = Palette::SURFACE_RAISED;\n    visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.hovered.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.active.bg_fill = Palette::BLUE_SOFT;
+    visuals.widgets.active.bg_fill = Palette::BLUE_SOFT;\n    visuals.widgets.active.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.active.fg_stroke.color = Palette::TEXT;
     visuals.selection.bg_fill = Palette::BLUE;
     visuals.selection.stroke.color = Palette::TEXT;
@@ -180,7 +180,7 @@ pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
-        .inner_margin(egui::Margin::same(15))
+        .corner_radius(egui::CornerRadius::same(12))\n        .inner_margin(egui::Margin::same(17))
 }
 
 pub fn card_accent() -> egui::Frame {

@@ -84,7 +84,7 @@ impl HertzTuneApp {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 egui::Frame::new().fill(crate::visual::Palette::BLUE_SOFT)
                     .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
-                    .corner_radius(egui::CornerRadius::same(5))
+                    .corner_radius(egui::CornerRadius::same(10))
                     .inner_margin(egui::Margin::symmetric(11, 8)).show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.painter().circle_filled(ui.cursor().left_center() + egui::vec2(4.0, 0.0), 3.0, crate::visual::Palette::BLUE);
@@ -429,8 +429,8 @@ impl eframe::App for HertzTuneApp {
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
-            egui::TopBottomPanel::top("argus_style_navigation")
-                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).inner_margin(egui::Margin::symmetric(18, 8)))
+            egui::TopBottomPanel::top("hertztune_navigation")
+                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).corner_radius(egui::CornerRadius::same(12))\n                    .inner_margin(egui::Margin::symmetric(20, 10)))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.horizontal(|ui| {
@@ -457,7 +457,7 @@ impl eframe::App for HertzTuneApp {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             egui::Frame::new().fill(crate::visual::Palette::BLUE_SOFT)
                                 .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
-                                .corner_radius(egui::CornerRadius::same(4))
+                                .corner_radius(egui::CornerRadius::same(9))
                                 .inner_margin(egui::Margin::symmetric(9, 5))
                                 .show(ui, |ui| {
                                     ui.label(egui::RichText::new("●  ЛОКАЛЬНАЯ СЕССИЯ").size(8.0).strong().color(crate::visual::Palette::BLUE));
@@ -465,8 +465,8 @@ impl eframe::App for HertzTuneApp {
                         });
                     });
                 });
-            egui::TopBottomPanel::bottom("argus_style_status")
-                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).inner_margin(egui::Margin::symmetric(14, 5)))
+            egui::TopBottomPanel::bottom("hertztune_status")
+                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).corner_radius(egui::CornerRadius::same(10))\n                    .inner_margin(egui::Margin::symmetric(18, 7)))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new(format!("HERTZTUNE  v{}", env!("CARGO_PKG_VERSION"))).size(8.0).strong().color(crate::visual::Palette::BLUE));
