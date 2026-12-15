@@ -479,7 +479,7 @@ impl eframe::App for HertzTuneApp {
                         });
                     });
                 });
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().frame(egui::Frame::new().fill(crate::visual::Palette::CANVAS).inner_margin(egui::Margin::symmetric(20, 12))).show(ctx, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.add_space(18.0);
                     match self.page {

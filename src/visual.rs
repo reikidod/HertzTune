@@ -187,7 +187,8 @@ pub fn card_accent() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT))
-        .inner_margin(egui::Margin::same(17))
+        .corner_radius(egui::CornerRadius::same(12))
+        .inner_margin(egui::Margin::same(19))
 }
 
 pub fn eyebrow(ui: &mut egui::Ui, text: &str) {
