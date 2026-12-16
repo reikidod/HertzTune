@@ -536,43 +536,60 @@ impl eframe::App for HertzTuneApp {
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
-            egui::TopBottomPanel::top("hertztune_navigation")
-                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).corner_radius(egui::CornerRadius::same(12))
-                    .inner_margin(egui::Margin::symmetric(20, 10)))
+            egui::SidePanel::left("hertztune_sidebar")
+                .resizable(false)
+                .exact_width(224.0)
+                .frame(egui::Frame::new()
+                    .fill(crate::visual::Palette::SURFACE)
+                    .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+                    .inner_margin(egui::Margin::symmetric(13, 16)))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
-                        ui.horizontal(|ui| {
-                            egui::Frame::new().fill(crate::visual::Palette::BLUE_SOFT)
-                                .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
-                                .corner_radius(egui::CornerRadius::same(5))
-                                .inner_margin(egui::Margin::symmetric(7, 4))
-                                .show(ui, |ui| {
-                                    ui.label(egui::RichText::new("H").size(17.0).strong().color(crate::visual::Palette::TEXT));
-                                    ui.label(egui::RichText::new("T").size(17.0).strong().color(crate::visual::Palette::BLUE));
-                                });
-                            ui.vertical(|ui| {
-                                ui.label(egui::RichText::new("HertzTune").size(14.0).strong().color(crate::visual::Palette::TEXT));
-                                ui.label(egui::RichText::new("PERFORMANCE TOOLKIT").size(7.0).color(crate::visual::Palette::MUTED));
+                        egui::Frame::new()
+                            .fill(crate::visual::Palette::BLUE_SOFT)
+                            .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
+                            .corner_radius(egui::CornerRadius::same(9))
+                            .inner_margin(egui::Margin::symmetric(9, 7))
+                            .show(ui, |ui| {
+                                ui.label(egui::RichText::new("H").size(20.0).strong().color(crate::visual::Palette::TEXT));
+                                ui.label(egui::RichText::new("T").size(20.0).strong().color(crate::visual::Palette::BLUE));
                             });
+                        ui.vertical(|ui| {
+                            ui.label(egui::RichText::new("HertzTune").size(16.0).strong().color(crate::visual::Palette::TEXT));
+                            ui.label(egui::RichText::new("PERFORMANCE CENTER").size(7.5).strong().color(crate::visual::Palette::MUTED));
                         });
-                        ui.add_space(22.0);
-                        ui.separator();
+                    });
+                    ui.add_space(28.0);
+                    kicker(ui, "WORKSPACE");
+                    ui.add_space(7.0);
+                    if crate::visual::HertzRender::sidebar_item(ui, "grid", "Обзор", self.page == Page::Home) { self.page = Page::Home; }
+                    if crate::visual::HertzRender::sidebar_item(ui, "gamepad", "Игры и профили", false) { self.notice = "Раздел игровых профилей будет добавлен следующим этапом.".into(); }
+                    if crate::visual::HertzRender::sidebar_item(ui, "sliders", "Оптимизация", self.page == Page::Tweaks) { self.page = Page::Tweaks; }
+                    if crate::visual::HertzRender::sidebar_item(ui, "gpu", "NVIDIA Tuning", self.page == Page::Nvidia) { self.page = Page::Nvidia; }
+                    if crate::visual::HertzRender::sidebar_item(ui, "chart", "Benchmark Center", self.page == Page::Benchmark) { self.page = Page::Benchmark; }
+                    ui.add_space(19.0);
+                    kicker(ui, "SYSTEM");
+                    ui.add_space(7.0);
+                    if crate::visual::HertzRender::sidebar_item(ui, "history", "Журнал операций", self.page == Page::History) { self.page = Page::History; }
+                    if crate::visual::HertzRender::sidebar_item(ui, "settings", "Настройки", self.page == Page::Settings) { self.page = Page::Settings; }
+                    ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                         ui.add_space(8.0);
-                        if crate::visual::HertzRender::top_nav_item(ui, "grid", "Обзор", self.page == Page::Home) { self.page = Page::Home; }
-                        if crate::visual::HertzRender::top_nav_item(ui, "sliders", "Оптимизация", self.page == Page::Tweaks) { self.page = Page::Tweaks; }
-                        if crate::visual::HertzRender::top_nav_item(ui, "sliders", "NVIDIA", self.page == Page::Nvidia) { self.page = Page::Nvidia; }
-                        if crate::visual::HertzRender::top_nav_item(ui, "grid", "Benchmark", self.page == Page::Benchmark) { self.page = Page::Benchmark; }
-                        if crate::visual::HertzRender::top_nav_item(ui, "history", "Журнал", self.page == Page::History) { self.page = Page::History; }
-                        if crate::visual::HertzRender::top_nav_item(ui, "settings", "Настройки", self.page == Page::Settings) { self.page = Page::Settings; }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            egui::Frame::new().fill(crate::visual::Palette::BLUE_SOFT)
-                                .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
-                                .corner_radius(egui::CornerRadius::same(9))
-                                .inner_margin(egui::Margin::symmetric(9, 5))
-                                .show(ui, |ui| {
-                                    ui.label(egui::RichText::new("●  ЛОКАЛЬНАЯ СЕССИЯ").size(8.0).strong().color(crate::visual::Palette::BLUE));
+                        egui::Frame::new()
+                            .fill(crate::visual::Palette::SURFACE_RAISED)
+                            .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+                            .corner_radius(egui::CornerRadius::same(9))
+                            .inner_margin(egui::Margin::same(11))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.painter().circle_filled(ui.cursor().left_center() + egui::vec2(4.0, 0.0), 3.5, egui::Color32::from_rgb(91, 190, 139));
+                                    ui.label(egui::RichText::new("СИСТЕМА АКТИВНА").size(8.0).strong().color(crate::visual::Palette::TEXT));
                                 });
-                        });
+                                ui.add_space(6.0);
+                                ui.label(egui::RichText::new(format!("CPU  {}", self.monitor.cpu_label())).size(9.0).color(crate::visual::Palette::MUTED));
+                                ui.label(egui::RichText::new(format!("RAM  {}", self.monitor.memory_label())).size(9.0).color(crate::visual::Palette::MUTED));
+                                ui.add_space(5.0);
+                                ui.label(egui::RichText::new(format!("HertzTune v{}", env!("CARGO_PKG_VERSION"))).size(8.0).color(crate::visual::Palette::BLUE));
+                            });
                     });
                 });
             egui::TopBottomPanel::bottom("hertztune_status")
