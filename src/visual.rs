@@ -162,13 +162,17 @@ pub fn theme() -> egui::Visuals {
     visuals.window_fill = Palette::SURFACE;
     visuals.extreme_bg_color = Palette::CANVAS;
     visuals.faint_bg_color = Palette::SURFACE;
-    visuals.widgets.noninteractive.bg_fill = Palette::SURFACE;\n    visuals.widgets.noninteractive.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.noninteractive.bg_fill = Palette::SURFACE;
+    visuals.widgets.noninteractive.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.noninteractive.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.inactive.bg_fill = Palette::SURFACE;\n    visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.inactive.bg_fill = Palette::SURFACE;
+    visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.inactive.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.hovered.bg_fill = Palette::SURFACE_RAISED;\n    visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.hovered.bg_fill = Palette::SURFACE_RAISED;
+    visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.hovered.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.active.bg_fill = Palette::BLUE_SOFT;\n    visuals.widgets.active.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.active.bg_fill = Palette::BLUE_SOFT;
+    visuals.widgets.active.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.active.fg_stroke.color = Palette::TEXT;
     visuals.selection.bg_fill = Palette::BLUE;
     visuals.selection.stroke.color = Palette::TEXT;
@@ -180,7 +184,8 @@ pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
-        .corner_radius(egui::CornerRadius::same(12))\n        .inner_margin(egui::Margin::same(17))
+        .corner_radius(egui::CornerRadius::same(12))
+        .inner_margin(egui::Margin::same(17))
 }
 
 pub fn card_accent() -> egui::Frame {
