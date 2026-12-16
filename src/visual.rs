@@ -8,16 +8,16 @@ pub struct HertzRender;
 pub struct Palette;
 
 impl Palette {
-    pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(14, 16, 20);
-    pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(25, 29, 37);
-    pub const SURFACE_RAISED: egui::Color32 = egui::Color32::from_rgb(31, 37, 47);
-    pub const BORDER: egui::Color32 = egui::Color32::from_rgb(47, 57, 72);
-    pub const BORDER_ACCENT: egui::Color32 = egui::Color32::from_rgb(42, 104, 174);
-    pub const BLUE: egui::Color32 = egui::Color32::from_rgb(62, 145, 255);
-    pub const CYAN: egui::Color32 = egui::Color32::from_rgb(64, 190, 220);
-    pub const BLUE_SOFT: egui::Color32 = egui::Color32::from_rgb(25, 49, 79);
-    pub const TEXT: egui::Color32 = egui::Color32::from_rgb(239, 243, 249);
-    pub const MUTED: egui::Color32 = egui::Color32::from_rgb(151, 162, 179);
+    pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(23, 25, 29);
+    pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(31, 34, 39);
+    pub const SURFACE_RAISED: egui::Color32 = egui::Color32::from_rgb(42, 46, 52);
+    pub const BORDER: egui::Color32 = egui::Color32::from_rgb(55, 60, 68);
+    pub const BORDER_ACCENT: egui::Color32 = egui::Color32::from_rgb(8, 92, 190);
+    pub const BLUE: egui::Color32 = egui::Color32::from_rgb(8, 123, 255);
+    pub const CYAN: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
+    pub const BLUE_SOFT: egui::Color32 = egui::Color32::from_rgb(22, 46, 77);
+    pub const TEXT: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
+    pub const MUTED: egui::Color32 = egui::Color32::from_rgb(160, 166, 176);
 }
 
 impl HertzRender {
@@ -65,52 +65,11 @@ impl HertzRender {
         response.clicked()
     }
 
-    /// Draws a subtle background and border without allocating an image or texture.
+    /// Draws a subtle flat graphite background without allocating an image or texture.
     pub fn paint_canvas(ctx: &egui::Context) {
         let screen = ctx.screen_rect();
         let painter = ctx.layer_painter(egui::LayerId::background());
         painter.rect_filled(screen, 0.0, Palette::CANVAS);
-
-        // Low-cost ambient lighting: painter primitives only, no textures or allocations.
-        let time = ctx.input(|input| input.time) as f32;
-        let pulse = 0.5 + 0.5 * (time * 0.42).sin();
-        let glow_alpha = (7.0 + pulse * 5.0) as u8;
-        painter.circle_filled(
-            screen.left_top() + egui::vec2(screen.width() * 0.78, screen.height() * 0.08),
-            screen.width() * 0.34,
-            egui::Color32::from_rgba_unmultiplied(35, 105, 190, glow_alpha),
-        );
-        painter.circle_filled(
-            screen.left_bottom() + egui::vec2(screen.width() * 0.16, -screen.height() * 0.04),
-            screen.width() * 0.25,
-            egui::Color32::from_rgba_unmultiplied(20, 75, 135, 5),
-        );
-
-        // Fine technical grid fades into the canvas.
-        let grid = egui::Color32::from_rgba_unmultiplied(105, 145, 195, 8);
-        let step = 32.0;
-        let mut x = screen.left() + 1.0;
-        while x < screen.right() {
-            painter.line_segment(
-                [egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())],
-                egui::Stroke::new(0.5_f32, grid),
-            );
-            x += step;
-        }
-        let mut y = screen.top() + 1.0;
-        while y < screen.bottom() {
-            painter.line_segment(
-                [egui::pos2(screen.left(), y), egui::pos2(screen.right(), y)],
-                egui::Stroke::new(0.5_f32, grid),
-            );
-            y += step;
-        }
-
-        painter.rect_filled(
-            egui::Rect::from_min_size(screen.left_top(), egui::vec2(2.0, screen.height())),
-            0.0,
-            Palette::BLUE,
-        );
     }
 
     /// Draws CPU and memory history as two lightweight painter-based curves.
@@ -119,14 +78,14 @@ impl HertzRender {
         let (rect, _) =
             ui.allocate_exact_size(egui::vec2(width, height.max(28.0)), egui::Sense::hover());
         let painter = ui.painter();
-        painter.rect_filled(rect, 8.0, egui::Color32::from_rgb(19, 24, 32));
+        painter.rect_filled(rect, 8.0, egui::Color32::from_rgb(27, 29, 34));
         let inset = egui::vec2(5.0, 5.0);
         let plot = rect.shrink2(inset);
         for fraction in [0.25_f32, 0.5, 0.75] {
             let y = egui::lerp(plot.bottom()..=plot.top(), fraction);
             painter.line_segment(
                 [egui::pos2(plot.left(), y), egui::pos2(plot.right(), y)],
-                egui::Stroke::new(0.5_f32, egui::Color32::from_rgb(42, 51, 65)),
+                egui::Stroke::new(0.5_f32, egui::Color32::from_rgb(55, 60, 68)),
             );
         }
         if samples.len() < 2 {
@@ -197,7 +156,7 @@ impl HertzRender {
             egui::Sense::hover(),
         );
         let value = value.clamp(0.0, 1.0);
-        let track = egui::Color32::from_rgb(35, 43, 56);
+        let track = egui::Color32::from_rgb(46, 50, 57);
         ui.painter().rect_filled(rect, 3.0, track);
         if value > 0.0 {
             let fill = egui::Rect::from_min_size(

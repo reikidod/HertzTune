@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hertztune.ico" width="104" height="104" alt="HertzTune">
+<img src="assets/hertztune.png" width="104" height="104" alt="HertzTune">
 
 # HertzTune
 

@@ -35,10 +35,14 @@ impl HertzTuneApp {
         let config = persistence::load_config().unwrap_or_default();
         let (update_sender, update_receiver) = std::sync::mpsc::channel();
         let logo = image::load_from_memory_with_format(
-            include_bytes!("../assets/hertztune.ico"),
-            image::ImageFormat::Ico,
-        ).ok().map(|decoded| {
-            let rgba = decoded.resize_exact(96, 96, image::imageops::FilterType::Lanczos3).to_rgba8();
+            include_bytes!("../assets/hertztune.png"),
+            image::ImageFormat::Png,
+        )
+        .ok()
+        .map(|decoded| {
+            let rgba = decoded
+                .resize_exact(128, 128, image::imageops::FilterType::Lanczos3)
+                .to_rgba8();
             let size = [rgba.width() as usize, rgba.height() as usize];
             ctx.load_texture(
                 "hertztune-brand-icon",
@@ -66,7 +70,10 @@ impl HertzTuneApp {
     fn disclaimer(&mut self, ui: &mut egui::Ui) {
         ui.vertical_centered(|ui| {
             ui.add_space(70.0);
-            ui.heading(egui::RichText::new("HERTZTUNE").size(30.0).strong().color(egui::Color32::from_rgb(62,145,255)));
+            if let Some(logo) = &self.logo {
+                ui.add(egui::Image::new((logo.id(), egui::vec2(96.0, 96.0))));
+            }
+            ui.heading(egui::RichText::new("HertzTune").size(30.0).strong().color(egui::Color32::from_rgb(8,123,255)));
             ui.heading("Перед первым запуском");
             ui.add_space(16.0);
             ui.group(|ui| {
@@ -101,7 +108,10 @@ impl HertzTuneApp {
             if let Some(logo) = &self.logo {
                 egui::Frame::new()
                     .fill(crate::visual::Palette::BLUE_SOFT)
-                    .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
+                    .stroke(egui::Stroke::new(
+                        1.0_f32,
+                        crate::visual::Palette::BORDER_ACCENT,
+                    ))
                     .corner_radius(egui::CornerRadius::same(14))
                     .inner_margin(egui::Margin::same(6))
                     .show(ui, |ui| {
@@ -737,24 +747,14 @@ impl eframe::App for HertzTuneApp {
                     egui::Frame::new()
                         .fill(crate::visual::Palette::SURFACE)
                         .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
-                        .corner_radius(egui::CornerRadius::same(16))
                         .inner_margin(egui::Margin::symmetric(22, 11)),
                 )
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.horizontal(|ui| {
-                            egui::Frame::new()
-                                .fill(crate::visual::Palette::BLUE_SOFT)
-                                .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
-                                .corner_radius(egui::CornerRadius::same(11))
-                                .inner_margin(egui::Margin::same(4))
-                                .show(ui, |ui| {
-                                    if let Some(logo) = &self.logo {
-                                        ui.add(egui::Image::new((logo.id(), egui::vec2(38.0, 38.0))));
-                                    } else {
-                                        ui.label(egui::RichText::new("HT").size(20.0).strong().color(crate::visual::Palette::TEXT));
-                                    }
-                                });
+                            if let Some(logo) = &self.logo {
+                                ui.add(egui::Image::new((logo.id(), egui::vec2(44.0, 44.0))));
+                            }
                             ui.vertical(|ui| {
                                 ui.label(
                                     egui::RichText::new("HertzTune")
@@ -829,7 +829,6 @@ impl eframe::App for HertzTuneApp {
                     egui::Frame::new()
                         .fill(crate::visual::Palette::SURFACE)
                         .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
-                        .corner_radius(egui::CornerRadius::same(10))
                         .inner_margin(egui::Margin::symmetric(18, 7)),
                 )
                 .show(ctx, |ui| {
