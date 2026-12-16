@@ -25,17 +25,41 @@ impl HertzRender {
     pub fn top_nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
         let size = egui::vec2(122.0, 42.0);
         let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
+        let hover = ui
+            .ctx()
+            .animate_bool_with_time(response.id, response.hovered(), 0.12);
         let fill = mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover * 0.8);
         let painter = ui.painter();
         if response.hovered() || selected {
             painter.rect_filled(rect, 9.0, if selected { Palette::BLUE_SOFT } else { fill });
         }
-        let color = if selected { Palette::BLUE } else { Palette::MUTED };
-        draw_nav_icon(painter, rect.left_center() + egui::vec2(15.0, 0.0), icon, color);
-        painter.text(rect.left_center() + egui::vec2(29.0, 0.0), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(10.0), if selected { Palette::TEXT } else { Palette::MUTED });
+        let color = if selected {
+            Palette::BLUE
+        } else {
+            Palette::MUTED
+        };
+        draw_nav_icon(
+            painter,
+            rect.left_center() + egui::vec2(15.0, 0.0),
+            icon,
+            color,
+        );
+        painter.text(
+            rect.left_center() + egui::vec2(29.0, 0.0),
+            egui::Align2::LEFT_CENTER,
+            title,
+            egui::FontId::proportional(10.0),
+            if selected {
+                Palette::TEXT
+            } else {
+                Palette::MUTED
+            },
+        );
         if selected {
-            let underline = egui::Rect::from_min_size(egui::pos2(rect.left() + 8.0, rect.bottom() - 2.0), egui::vec2(rect.width() - 16.0, 2.0));
+            let underline = egui::Rect::from_min_size(
+                egui::pos2(rect.left() + 8.0, rect.bottom() - 2.0),
+                egui::vec2(rect.width() - 16.0, 2.0),
+            );
             painter.rect_filled(underline, 1.0, Palette::BLUE);
         }
         response.clicked()
@@ -67,12 +91,18 @@ impl HertzRender {
         let step = 32.0;
         let mut x = screen.left() + 1.0;
         while x < screen.right() {
-            painter.line_segment([egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())], egui::Stroke::new(0.5_f32, grid));
+            painter.line_segment(
+                [egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())],
+                egui::Stroke::new(0.5_f32, grid),
+            );
             x += step;
         }
         let mut y = screen.top() + 1.0;
         while y < screen.bottom() {
-            painter.line_segment([egui::pos2(screen.left(), y), egui::pos2(screen.right(), y)], egui::Stroke::new(0.5_f32, grid));
+            painter.line_segment(
+                [egui::pos2(screen.left(), y), egui::pos2(screen.right(), y)],
+                egui::Stroke::new(0.5_f32, grid),
+            );
             y += step;
         }
 
@@ -86,7 +116,8 @@ impl HertzRender {
     /// Draws CPU and memory history as two lightweight painter-based curves.
     pub fn sparkline(ui: &mut egui::Ui, samples: &[(f32, f32)], height: f32) {
         let width = ui.available_width();
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height.max(28.0)), egui::Sense::hover());
+        let (rect, _) =
+            ui.allocate_exact_size(egui::vec2(width, height.max(28.0)), egui::Sense::hover());
         let painter = ui.painter();
         painter.rect_filled(rect, 8.0, egui::Color32::from_rgb(19, 24, 32));
         let inset = egui::vec2(5.0, 5.0);
@@ -98,7 +129,9 @@ impl HertzRender {
                 egui::Stroke::new(0.5_f32, egui::Color32::from_rgb(42, 51, 65)),
             );
         }
-        if samples.len() < 2 { return; }
+        if samples.len() < 2 {
+            return;
+        }
         let draw_series = |index: usize, color: egui::Color32| {
             for (i, pair) in samples.windows(2).enumerate() {
                 let x0 = plot.left() + plot.width() * i as f32 / (samples.len() - 1) as f32;
@@ -116,14 +149,44 @@ impl HertzRender {
 
     /// Compact animated filter chip for category selection.
     pub fn filter_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> bool {
-        let galley = ui.painter().layout_no_wrap(label.to_owned(), egui::FontId::proportional(8.5), Palette::TEXT);
+        let galley = ui.painter().layout_no_wrap(
+            label.to_owned(),
+            egui::FontId::proportional(8.5),
+            Palette::TEXT,
+        );
         let size = egui::vec2(galley.size().x + 22.0, 27.0);
         let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
-        let fill = if selected { Palette::BLUE_SOFT } else { mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover) };
-        let stroke = if selected { Palette::BORDER_ACCENT } else { Palette::BORDER };
-        ui.painter().rect(rect, 5.0, fill, egui::Stroke::new(1.0_f32, stroke), egui::StrokeKind::Inside);
-        ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, label, egui::FontId::proportional(8.5), if selected { Palette::BLUE } else { Palette::MUTED });
+        let hover = ui
+            .ctx()
+            .animate_bool_with_time(response.id, response.hovered(), 0.12);
+        let fill = if selected {
+            Palette::BLUE_SOFT
+        } else {
+            mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover)
+        };
+        let stroke = if selected {
+            Palette::BORDER_ACCENT
+        } else {
+            Palette::BORDER
+        };
+        ui.painter().rect(
+            rect,
+            5.0,
+            fill,
+            egui::Stroke::new(1.0_f32, stroke),
+            egui::StrokeKind::Inside,
+        );
+        ui.painter().text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            label,
+            egui::FontId::proportional(8.5),
+            if selected {
+                Palette::BLUE
+            } else {
+                Palette::MUTED
+            },
+        );
         response.clicked()
     }
 
@@ -137,10 +200,14 @@ impl HertzRender {
         let track = egui::Color32::from_rgb(35, 43, 56);
         ui.painter().rect_filled(rect, 3.0, track);
         if value > 0.0 {
-            let fill = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * value, rect.height()));
+            let fill = egui::Rect::from_min_size(
+                rect.min,
+                egui::vec2(rect.width() * value, rect.height()),
+            );
             ui.painter().rect_filled(fill, 3.0, color);
             let sheen = egui::Rect::from_min_size(fill.min, egui::vec2(fill.width(), 1.0));
-            ui.painter().rect_filled(sheen, 1.0, egui::Color32::from_white_alpha(34));
+            ui.painter()
+                .rect_filled(sheen, 1.0, egui::Color32::from_white_alpha(34));
         }
     }
 }
@@ -211,9 +278,16 @@ fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color:
     let line = |a: egui::Pos2, b: egui::Pos2| painter.line_segment([a, b], stroke);
     match icon {
         "grid" => {
-            for x in [-5.0, 2.0] { for y in [-5.0, 2.0] {
-                painter.rect_stroke(egui::Rect::from_min_size(center + vec2(x, y), vec2(4.0, 4.0)), 1.0, stroke, egui::StrokeKind::Inside);
-            }}
+            for x in [-5.0, 2.0] {
+                for y in [-5.0, 2.0] {
+                    painter.rect_stroke(
+                        egui::Rect::from_min_size(center + vec2(x, y), vec2(4.0, 4.0)),
+                        1.0,
+                        stroke,
+                        egui::StrokeKind::Inside,
+                    );
+                }
+            }
         }
         "sliders" => {
             for (y, x) in [(-5.0, -2.0), (0.0, 3.0), (5.0, -4.0)] {
@@ -231,11 +305,18 @@ fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color:
         "settings" => {
             painter.circle_stroke(center, 6.0, stroke);
             painter.circle_stroke(center, 2.3, stroke);
-            for angle in [0.0_f32, std::f32::consts::FRAC_PI_2, std::f32::consts::PI, 3.0 * std::f32::consts::FRAC_PI_2] {
+            for angle in [
+                0.0_f32,
+                std::f32::consts::FRAC_PI_2,
+                std::f32::consts::PI,
+                3.0 * std::f32::consts::FRAC_PI_2,
+            ] {
                 let direction = vec2(angle.cos(), angle.sin());
                 line(center + direction * 7.0, center + direction * 9.0);
             }
         }
-        _ => { painter.circle_stroke(center, 6.0, stroke); }
+        _ => {
+            painter.circle_stroke(center, 6.0, stroke);
+        }
     }
 }

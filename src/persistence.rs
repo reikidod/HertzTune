@@ -11,7 +11,10 @@ pub enum StoreError {
     #[error("Ошибка JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error("Повреждена запись истории в строке {line}: {source}")]
-    HistoryLine { line: usize, source: serde_json::Error },
+    HistoryLine {
+        line: usize,
+        source: serde_json::Error,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -54,7 +57,9 @@ pub fn data_dir() -> Result<PathBuf, StoreError> {
 }
 
 pub fn save_backup(record: &BackupRecord) -> Result<(), StoreError> {
-    let path = data_dir()?.join("backups").join(format!("{}.json", record.tweak_id));
+    let path = data_dir()?
+        .join("backups")
+        .join(format!("{}.json", record.tweak_id));
     let temp = path.with_extension("json.tmp");
     fs::write(&temp, serde_json::to_vec_pretty(record)?)?;
     if path.exists() {
@@ -83,7 +88,10 @@ pub fn remove_backup(id: &str) -> Result<(), StoreError> {
 pub fn append_history(entry: &HistoryEntry) -> Result<(), StoreError> {
     use std::io::Write;
     let path = data_dir()?.join("history").join("operations.jsonl");
-    let mut file = fs::OpenOptions::new().create(true).append(true).open(path)?;
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
     writeln!(file, "{}", serde_json::to_string(entry)?)?;
     Ok(())
 }
@@ -94,12 +102,15 @@ pub fn read_history() -> Result<Vec<HistoryEntry>, StoreError> {
         return Ok(Vec::new());
     }
     let text = fs::read_to_string(path)?;
-    text.lines().enumerate().map(|(index, line)| {
-        serde_json::from_str(line).map_err(|source| StoreError::HistoryLine {
-            line: index + 1,
-            source,
+    text.lines()
+        .enumerate()
+        .map(|(index, line)| {
+            serde_json::from_str(line).map_err(|source| StoreError::HistoryLine {
+                line: index + 1,
+                source,
+            })
         })
-    }).collect()
+        .collect()
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

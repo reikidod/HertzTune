@@ -1,4 +1,7 @@
-use std::{collections::VecDeque, time::{Duration, Instant}};
+use std::{
+    collections::VecDeque,
+    time::{Duration, Instant},
+};
 use sysinfo::System;
 
 /// Lightweight system telemetry. Keeps one System instance because CPU usage
@@ -45,7 +48,8 @@ impl SystemMonitor {
         if self.history.len() == 60 {
             self.history.pop_front();
         }
-        self.history.push_back((cpu.clamp(0.0, 1.0), memory.clamp(0.0, 1.0)));
+        self.history
+            .push_back((cpu.clamp(0.0, 1.0), memory.clamp(0.0, 1.0)));
         self.last_refresh = Instant::now();
     }
 
@@ -67,19 +71,30 @@ impl SystemMonitor {
             return "N/A".into();
         }
         let used = self.system.used_memory();
-        format!("{:.1} / {:.1} GB", used as f64 / 1_073_741_824.0, total as f64 / 1_073_741_824.0)
+        format!(
+            "{:.1} / {:.1} GB",
+            used as f64 / 1_073_741_824.0,
+            total as f64 / 1_073_741_824.0
+        )
     }
 
     pub fn cpu_fraction(&self) -> f32 {
-        if !self.cpu_ready { return 0.0; }
+        if !self.cpu_ready {
+            return 0.0;
+        }
         let cpus = self.system.cpus();
-        if cpus.is_empty() { return 0.0; }
-        (cpus.iter().map(|cpu| cpu.cpu_usage()).sum::<f32>() / cpus.len() as f32 / 100.0).clamp(0.0, 1.0)
+        if cpus.is_empty() {
+            return 0.0;
+        }
+        (cpus.iter().map(|cpu| cpu.cpu_usage()).sum::<f32>() / cpus.len() as f32 / 100.0)
+            .clamp(0.0, 1.0)
     }
 
     pub fn memory_fraction(&self) -> f32 {
         let total = self.system.total_memory();
-        if total == 0 { return 0.0; }
+        if total == 0 {
+            return 0.0;
+        }
         (self.system.used_memory() as f32 / total as f32).clamp(0.0, 1.0)
     }
 

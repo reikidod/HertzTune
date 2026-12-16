@@ -12,6 +12,10 @@ pub fn install_latest() -> Result<String, String> {
         .checksum_from_asset("SHA256SUMS.txt")
         .build()
         .map_err(|error| format!("Не удалось подготовить обновление: {error}"))?;
-    let status = updater.update().map_err(|error| format!("Не удалось установить обновление: {error}"))?;
-    Ok(format!("Обновление: {status}. Перезапустите приложение, если установлена новая версия."))
+    let status = updater
+        .update()
+        .map_err(|error| format!("Не удалось установить обновление: {error}"))?;
+    Ok(format!(
+        "Обновление: {status}. Перезапустите приложение, если установлена новая версия."
+    ))
 }
