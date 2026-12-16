@@ -23,7 +23,7 @@ impl Palette {
 impl HertzRender {
     /// Draws a compact top navigation tab inspired by native desktop task managers.
     pub fn top_nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
-        let size = egui::vec2(122.0, 42.0);
+        let size = egui::vec2(132.0, 46.0);
         let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
         let hover = ui
             .ctx()

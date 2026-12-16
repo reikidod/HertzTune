@@ -27,12 +27,25 @@ pub struct HertzTuneApp {
     update_running: bool,
     update_receiver: std::sync::mpsc::Receiver<String>,
     update_sender: std::sync::mpsc::Sender<String>,
+    logo: Option<egui::TextureHandle>,
 }
 
 impl HertzTuneApp {
-    pub fn new() -> Self {
+    pub fn new(ctx: &egui::Context) -> Self {
         let config = persistence::load_config().unwrap_or_default();
         let (update_sender, update_receiver) = std::sync::mpsc::channel();
+        let logo = image::load_from_memory_with_format(
+            include_bytes!("../assets/hertztune.ico"),
+            image::ImageFormat::Ico,
+        ).ok().map(|decoded| {
+            let rgba = decoded.resize_exact(96, 96, image::imageops::FilterType::Lanczos3).to_rgba8();
+            let size = [rgba.width() as usize, rgba.height() as usize];
+            ctx.load_texture(
+                "hertztune-brand-icon",
+                egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()),
+                egui::TextureOptions::LINEAR,
+            )
+        });
         Self {
             page: Page::Home,
             catalog: model::catalog(),
@@ -46,6 +59,7 @@ impl HertzTuneApp {
             update_running: false,
             update_receiver,
             update_sender,
+            logo,
         }
     }
 
@@ -84,6 +98,17 @@ impl HertzTuneApp {
 
     fn home(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
+            if let Some(logo) = &self.logo {
+                egui::Frame::new()
+                    .fill(crate::visual::Palette::BLUE_SOFT)
+                    .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
+                    .corner_radius(egui::CornerRadius::same(14))
+                    .inner_margin(egui::Margin::same(6))
+                    .show(ui, |ui| {
+                        ui.add(egui::Image::new((logo.id(), egui::vec2(54.0, 54.0))));
+                    });
+                ui.add_space(10.0);
+            }
             ui.vertical(|ui| {
                 kicker(ui, "01  /  SYSTEM OVERVIEW");
                 ui.add_space(5.0);
@@ -127,7 +152,7 @@ impl HertzTuneApp {
                     });
             });
         });
-        ui.add_space(18.0);
+        ui.add_space(22.0);
 
         ui.columns(3, |columns| {
             crate::visual::card_accent().show(&mut columns[0], |ui| {
@@ -712,33 +737,23 @@ impl eframe::App for HertzTuneApp {
                     egui::Frame::new()
                         .fill(crate::visual::Palette::SURFACE)
                         .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
-                        .corner_radius(egui::CornerRadius::same(12))
-                        .inner_margin(egui::Margin::symmetric(20, 10)),
+                        .corner_radius(egui::CornerRadius::same(16))
+                        .inner_margin(egui::Margin::symmetric(22, 11)),
                 )
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.horizontal(|ui| {
                             egui::Frame::new()
                                 .fill(crate::visual::Palette::BLUE_SOFT)
-                                .stroke(egui::Stroke::new(
-                                    1.0_f32,
-                                    crate::visual::Palette::BORDER_ACCENT,
-                                ))
-                                .corner_radius(egui::CornerRadius::same(5))
-                                .inner_margin(egui::Margin::symmetric(7, 4))
+                                .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
+                                .corner_radius(egui::CornerRadius::same(11))
+                                .inner_margin(egui::Margin::same(4))
                                 .show(ui, |ui| {
-                                    ui.label(
-                                        egui::RichText::new("H")
-                                            .size(17.0)
-                                            .strong()
-                                            .color(crate::visual::Palette::TEXT),
-                                    );
-                                    ui.label(
-                                        egui::RichText::new("T")
-                                            .size(17.0)
-                                            .strong()
-                                            .color(crate::visual::Palette::BLUE),
-                                    );
+                                    if let Some(logo) = &self.logo {
+                                        ui.add(egui::Image::new((logo.id(), egui::vec2(38.0, 38.0))));
+                                    } else {
+                                        ui.label(egui::RichText::new("HT").size(20.0).strong().color(crate::visual::Palette::TEXT));
+                                    }
                                 });
                             ui.vertical(|ui| {
                                 ui.label(
@@ -754,7 +769,7 @@ impl eframe::App for HertzTuneApp {
                                 );
                             });
                         });
-                        ui.add_space(22.0);
+                        ui.add_space(18.0);
                         ui.separator();
                         ui.add_space(8.0);
                         if crate::visual::HertzRender::top_nav_item(

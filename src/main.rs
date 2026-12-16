@@ -21,7 +21,7 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(|cc| {
             app::configure_theme(&cc.egui_ctx);
-            Ok(Box::new(app::HertzTuneApp::new()))
+            Ok(Box::new(app::HertzTuneApp::new(&cc.egui_ctx)))
         }),
     )
 }
