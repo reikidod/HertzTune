@@ -73,7 +73,7 @@ impl HertzTuneApp {
             if let Some(logo) = &self.logo {
                 ui.add(egui::Image::new((logo.id(), egui::vec2(96.0, 96.0))));
             }
-            ui.heading(egui::RichText::new("HertzTune").size(30.0).strong().color(egui::Color32::from_rgb(8,123,255)));
+            ui.heading(egui::RichText::new("HertzTune").size(30.0).strong().color(crate::visual::Palette::BLUE));
             ui.heading("Перед первым запуском");
             ui.add_space(16.0);
             ui.group(|ui| {
@@ -136,31 +136,7 @@ impl HertzTuneApp {
                     .color(crate::visual::Palette::MUTED),
                 );
             });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                egui::Frame::new()
-                    .fill(crate::visual::Palette::BLUE_SOFT)
-                    .stroke(egui::Stroke::new(
-                        1.0_f32,
-                        crate::visual::Palette::BORDER_ACCENT,
-                    ))
-                    .corner_radius(egui::CornerRadius::same(10))
-                    .inner_margin(egui::Margin::symmetric(11, 8))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.painter().circle_filled(
-                                ui.cursor().left_center() + egui::vec2(4.0, 0.0),
-                                3.0,
-                                crate::visual::Palette::BLUE,
-                            );
-                            ui.label(
-                                egui::RichText::new("ЛОКАЛЬНАЯ СЕССИЯ")
-                                    .size(8.0)
-                                    .strong()
-                                    .color(crate::visual::Palette::TEXT),
-                            );
-                        });
-                    });
-            });
+);
         });
         ui.add_space(22.0);
 
@@ -170,13 +146,13 @@ impl HertzTuneApp {
                 kicker(ui, "БЫСТРЫЙ ДОСТУП");
                 ui.add_space(11.0);
                 ui.label(egui::RichText::new("Настройте систему").size(19.0).strong().color(crate::visual::Palette::TEXT));
-                ui.label(egui::RichText::new("Выберите отдельные параметры Windows и применяйте только нужные изменения.").size(10.0).color(crate::visual::Palette::MUTED));
+                ui.label(egui::RichText::new("Выберите отдельные параметры Windows и применяйте только нужные изменения.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
                 ui.add_space(13.0);
-                if ui.add_sized([ui.available_width(), 37.0], egui::Button::new(egui::RichText::new("ОТКРЫТЬ КАТАЛОГ  →").strong().size(10.0)).fill(crate::visual::Palette::BLUE)).clicked() {
+                if crate::visual::button_primary(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
                     self.page = Page::Tweaks;
                 }
                 ui.add_space(9.0);
-                ui.label(egui::RichText::new(format!("{} доступных параметров", self.catalog.len())).size(9.0).color(crate::visual::Palette::MUTED));
+                ui.label(egui::RichText::new(format!("{} доступных параметров", self.catalog.len())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
             });
             crate::visual::card().show(&mut columns[1], |ui| {
                 ui.set_min_height(172.0);
@@ -187,27 +163,27 @@ impl HertzTuneApp {
                 crate::visual::HertzRender::meter(ui, self.monitor.memory_fraction(), crate::visual::Palette::BLUE, 7.0);
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("ЗАГРУЗКА CPU").size(8.0).strong().color(crate::visual::Palette::BLUE));
+                    ui.label(egui::RichText::new("ЗАГРУЗКА CPU").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::BLUE));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(egui::RichText::new(self.monitor.cpu_label()).size(14.0).strong().color(crate::visual::Palette::TEXT));
                     });
                 });
                 crate::visual::HertzRender::meter(ui, self.monitor.cpu_fraction(), crate::visual::Palette::CYAN, 6.0);
                 ui.add_space(5.0);
-                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(9.0).color(crate::visual::Palette::MUTED));
+                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
             });
             crate::visual::card().show(&mut columns[2], |ui| {
                 ui.set_min_height(172.0);
                 kicker(ui, "РЕЗЕРВИРОВАНИЕ И ОТКАТ");
                 ui.add_space(11.0);
                 ui.label(egui::RichText::new("Контроль изменений").size(18.0).strong().color(crate::visual::Palette::TEXT));
-                ui.label(egui::RichText::new("Исходные значения сохраняются перед поддерживаемыми операциями.").size(10.0).color(crate::visual::Palette::MUTED));
+                ui.label(egui::RichText::new("Исходные значения сохраняются перед поддерживаемыми операциями.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
                 ui.add_space(14.0);
                 if ui.add_sized([ui.available_width(), 35.0], egui::Button::new("ОТКРЫТЬ ЖУРНАЛ  →")).clicked() {
                     self.page = Page::History;
                 }
                 ui.add_space(7.0);
-                ui.label(egui::RichText::new("Доступен откат сохранённых состояний").size(9.0).color(crate::visual::Palette::MUTED));
+                ui.label(egui::RichText::new("Доступен откат сохранённых состояний").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
             });
         });
 
@@ -220,7 +196,7 @@ impl HertzTuneApp {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
                             egui::RichText::new(format!("{} В КАТАЛОГЕ", self.catalog.len()))
-                                .size(8.0)
+                                .size(crate::visual::t::KICKER)
                                 .strong()
                                 .color(crate::visual::Palette::BLUE),
                         );
@@ -252,14 +228,14 @@ impl HertzTuneApp {
                             );
                             ui.label(
                                 egui::RichText::new(subtitle)
-                                    .size(9.0)
+                                    .size(crate::visual::t::CAPTION)
                                     .color(crate::visual::Palette::MUTED),
                             );
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 egui::RichText::new(category)
-                                    .size(8.0)
+                                    .size(crate::visual::t::KICKER)
                                     .color(crate::visual::Palette::MUTED),
                             );
                         });
@@ -269,7 +245,7 @@ impl HertzTuneApp {
                 if ui
                     .button(
                         egui::RichText::new("Все настройки  →")
-                            .size(10.0)
+                            .size(crate::visual::t::BODY)
                             .strong()
                             .color(crate::visual::Palette::BLUE),
                     )
@@ -291,7 +267,7 @@ impl HertzTuneApp {
                         ui.vertical(|ui| {
                             ui.label(
                                 egui::RichText::new(label)
-                                    .size(8.0)
+                                    .size(crate::visual::t::KICKER)
                                     .color(crate::visual::Palette::MUTED),
                             );
                             ui.label(
@@ -309,25 +285,25 @@ impl HertzTuneApp {
                 ui.add_space(8.0);
                 ui.label(
                     egui::RichText::new(self.monitor.os_label())
-                        .size(9.0)
+                        .size(crate::visual::t::CAPTION)
                         .color(crate::visual::Palette::MUTED),
                 );
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new("CPU")
-                            .size(8.0)
+                            .size(crate::visual::t::KICKER)
                             .strong()
                             .color(crate::visual::Palette::CYAN),
                     );
                     ui.label(
                         egui::RichText::new("RAM")
-                            .size(8.0)
+                            .size(crate::visual::t::KICKER)
                             .strong()
                             .color(crate::visual::Palette::BLUE),
                     );
                     ui.label(
                         egui::RichText::new("· история за последнюю минуту")
-                            .size(8.0)
+                            .size(crate::visual::t::KICKER)
                             .color(crate::visual::Palette::MUTED),
                     );
                 });
@@ -343,12 +319,12 @@ impl HertzTuneApp {
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new("●")
-                            .size(8.0)
+                            .size(crate::visual::t::KICKER)
                             .color(crate::visual::Palette::BLUE),
                     );
                     ui.label(
                         egui::RichText::new(&self.notice)
-                            .size(9.0)
+                            .size(crate::visual::t::CAPTION)
                             .color(crate::visual::Palette::MUTED),
                     );
                 });
@@ -356,20 +332,11 @@ impl HertzTuneApp {
     }
 
     fn tweaks(&mut self, ui: &mut egui::Ui) {
-        kicker(ui, "02 / TUNING CATALOG");
-        ui.add_space(7.0);
-        ui.heading(
-            egui::RichText::new("Оптимизация Windows")
-                .size(29.0)
-                .strong()
-                .color(crate::visual::Palette::TEXT),
-        );
-        ui.label(
-            egui::RichText::new(
-                "Каталог параметров Windows с проверкой состояния и точечным откатом.",
-            )
-            .size(10.0)
-            .color(crate::visual::Palette::MUTED),
+        crate::visual::page_header(
+            ui,
+            "02 / TUNING CATALOG",
+            "Оптимизация Windows",
+            "Каталог параметров Windows с проверкой состояния и точечным откатом.",
         );
         ui.add_space(14.0);
 
@@ -412,14 +379,14 @@ impl HertzTuneApp {
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new("ПАРАМЕТР")
-                            .size(8.0)
+                            .size(crate::visual::t::KICKER)
                             .strong()
                             .color(crate::visual::Palette::MUTED),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
                             egui::RichText::new(format!("{} ПОЗИЦИЙ", list.len()))
-                                .size(8.0)
+                                .size(crate::visual::t::KICKER)
                                 .strong()
                                 .color(crate::visual::Palette::BLUE),
                         );
@@ -451,13 +418,13 @@ impl HertzTuneApp {
                                     |ui| {
                                         ui.label(
                                             egui::RichText::new(tweak.name)
-                                                .size(12.0)
+                                                .size(crate::visual::t::LABEL)
                                                 .strong()
                                                 .color(crate::visual::Palette::TEXT),
                                         );
                                         ui.label(
                                             egui::RichText::new(tweak.description)
-                                                .size(9.0)
+                                                .size(crate::visual::t::CAPTION)
                                                 .color(crate::visual::Palette::MUTED),
                                         );
                                     },
@@ -471,7 +438,7 @@ impl HertzTuneApp {
                                             egui::RichText::new(
                                                 tweak.category.label().to_uppercase(),
                                             )
-                                            .size(8.0)
+                                            .size(crate::visual::t::KICKER)
                                             .strong()
                                             .color(crate::visual::Palette::BLUE),
                                         );
@@ -480,7 +447,7 @@ impl HertzTuneApp {
                                                 "РИСК: {}",
                                                 tweak.risk.label().to_uppercase()
                                             ))
-                                            .size(8.0)
+                                            .size(crate::visual::t::KICKER)
                                             .color(crate::visual::Palette::MUTED),
                                         );
                                     },
@@ -491,28 +458,23 @@ impl HertzTuneApp {
                                     egui::Layout::top_down(egui::Align::Min),
                                     |ui| {
                                         let (status, color) = if is_applied {
-                                            ("ПРИМЕНЕНО", egui::Color32::from_rgb(90, 190, 135))
+                                            ("ПРИМЕНЕНО", crate::visual::Palette::SUCCESS)
                                         } else if has_backup {
                                             (
                                                 "ТРЕБУЕТ ОТКАТА",
-                                                egui::Color32::from_rgb(230, 185, 90),
+                                                crate::visual::Palette::WARNING,
                                             )
                                         } else {
                                             ("НЕ ПРИМЕНЕНО", crate::visual::Palette::MUTED)
                                         };
-                                        ui.label(
-                                            egui::RichText::new(status)
-                                                .size(8.0)
-                                                .strong()
-                                                .color(color),
-                                        );
+                                        crate::visual::status_pill(ui, status, color);
                                         ui.label(
                                             egui::RichText::new(if has_backup {
                                                 "Backup сохранён"
                                             } else {
                                                 "Без изменений"
                                             })
-                                            .size(8.0)
+                                            .size(crate::visual::t::KICKER)
                                             .color(crate::visual::Palette::MUTED),
                                         );
                                     },
@@ -548,14 +510,12 @@ impl HertzTuneApp {
     }
 
     fn settings(&mut self, ui: &mut egui::Ui) {
-        kicker(ui, "04 / APPLICATION");
-        ui.add_space(7.0);
-        ui.heading(
-            egui::RichText::new("Настройки приложения")
-                .size(28.0)
-                .strong(),
+        crate::visual::page_header(
+            ui,
+            "04 / APPLICATION",
+            "Настройки приложения",
+            "Обновления, локальные параметры и информация о HertzTune.",
         );
-        ui.label("Обновления, локальные параметры и информация о HertzTune.");
         ui.add_space(18.0);
         crate::visual::card_accent().show(ui, |ui| {
             kicker(ui, "SOFTWARE UPDATE");
@@ -571,7 +531,7 @@ impl HertzTuneApp {
                     });
                 }
             });
-            ui.label(egui::RichText::new(&self.update_status).size(10.0).color(crate::visual::Palette::MUTED));
+            ui.label(egui::RichText::new(&self.update_status).size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
             ui.label("Обновление выполняется в фоновом потоке; после установки перезапустите приложение.");
         });
         ui.add_space(10.0);
@@ -589,6 +549,7 @@ impl HertzTuneApp {
                 }
             }
         });
+        ui.add_space((ui.available_height() - 420.0).max(24.0));
         crate::visual::card().show(ui, |ui| {
             kicker(ui, "ABOUT");
             ui.hyperlink_to("Исходный код", "https://github.com/reikidod/HertzTune");
@@ -600,40 +561,44 @@ impl HertzTuneApp {
     }
 
     fn history(&mut self, ui: &mut egui::Ui) {
-        kicker(ui, "03 / ACTIVITY LOG");
-        ui.add_space(6.0);
-        ui.heading(
-            egui::RichText::new("Журнал операций")
-                .size(27.0)
-                .strong()
-                .color(crate::visual::Palette::TEXT),
-        );
-        ui.label(
-            egui::RichText::new("Хронология применений и откатов с результатом каждой операции.")
-                .size(10.0)
-                .color(crate::visual::Palette::MUTED),
+        crate::visual::page_header(
+            ui,
+            "03 / ACTIVITY LOG",
+            "Журнал операций",
+            "Хронология применений и откатов с результатом каждой операции.",
         );
         ui.add_space(14.0);
         match persistence::read_history() {
             Ok(items) if items.is_empty() => {
                 crate::visual::card().show(ui, |ui| {
-                    ui.vertical_centered(|ui| {
-                        ui.add_space(24.0);
-                        ui.label(
-                            egui::RichText::new("История пока пуста")
-                                .size(16.0)
-                                .strong()
-                                .color(crate::visual::Palette::TEXT),
-                        );
-                        ui.label(
-                            egui::RichText::new(
-                                "После применения или отката твиков события появятся здесь.",
-                            )
-                            .size(10.0)
-                            .color(crate::visual::Palette::MUTED),
-                        );
-                        ui.add_space(24.0);
-                    });
+                    let available = ui.available_size();
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(available.x, available.y.max(340.0)),
+                        egui::Layout::centered_and_justified(egui::Direction::TopDown),
+                        |ui| {
+                            ui.vertical_centered(|ui| {
+                                ui.label(
+                                    egui::RichText::new("◷")
+                                        .size(38.0)
+                                        .color(crate::visual::Palette::BLUE),
+                                );
+                                ui.add_space(12.0);
+                                ui.label(
+                                    egui::RichText::new("История пока пуста")
+                                        .size(crate::visual::t::TITLE)
+                                        .strong()
+                                        .color(crate::visual::Palette::TEXT),
+                                );
+                                ui.label(
+                                    egui::RichText::new(
+                                        "После применения или отката твиков события появятся здесь.",
+                                    )
+                                    .size(crate::visual::t::BODY)
+                                    .color(crate::visual::Palette::MUTED),
+                                );
+                            });
+                        },
+                    );
                 });
             }
             Ok(items) => {
@@ -645,7 +610,7 @@ impl HertzTuneApp {
                         ui.horizontal(|ui| {
                             ui.label(
                                 egui::RichText::new("СОБЫТИЕ")
-                                    .size(8.0)
+                                    .size(crate::visual::t::KICKER)
                                     .strong()
                                     .color(crate::visual::Palette::MUTED),
                             );
@@ -654,7 +619,7 @@ impl HertzTuneApp {
                                 |ui| {
                                     ui.label(
                                         egui::RichText::new(format!("{} ЗАПИСЕЙ", items.len()))
-                                            .size(8.0)
+                                            .size(crate::visual::t::KICKER)
                                             .strong()
                                             .color(crate::visual::Palette::BLUE),
                                     );
@@ -685,17 +650,17 @@ impl HertzTuneApp {
                                                 let (label, color) = if item.action == "apply" {
                                                     ("ПРИМЕНЕНИЕ", crate::visual::Palette::BLUE)
                                                 } else {
-                                                    ("ОТКАТ", egui::Color32::from_rgb(90, 190, 135))
+                                                    ("ОТКАТ", crate::visual::Palette::SUCCESS)
                                                 };
                                                 ui.label(
                                                     egui::RichText::new(label)
-                                                        .size(8.0)
+                                                        .size(crate::visual::t::KICKER)
                                                         .strong()
                                                         .color(color),
                                                 );
                                                 ui.label(
                                                     egui::RichText::new(&item.timestamp)
-                                                        .size(8.0)
+                                                        .size(crate::visual::t::KICKER)
                                                         .color(crate::visual::Palette::MUTED),
                                                 );
                                             },
@@ -704,13 +669,13 @@ impl HertzTuneApp {
                                         ui.vertical(|ui| {
                                             ui.label(
                                                 egui::RichText::new(&item.tweak_id)
-                                                    .size(10.0)
+                                                    .size(crate::visual::t::BODY)
                                                     .strong()
                                                     .color(crate::visual::Palette::TEXT),
                                             );
                                             ui.label(
                                                 egui::RichText::new(&item.detail)
-                                                    .size(9.0)
+                                                    .size(crate::visual::t::CAPTION)
                                                     .color(crate::visual::Palette::MUTED),
                                             );
                                         });
@@ -723,7 +688,7 @@ impl HertzTuneApp {
             Err(error) => {
                 crate::visual::card().show(ui, |ui| {
                     ui.colored_label(
-                        egui::Color32::from_rgb(240, 110, 110),
+                        crate::visual::Palette::DANGER,
                         format!("Не удалось прочитать журнал: {error}"),
                     );
                 });
@@ -816,7 +781,7 @@ impl eframe::App for HertzTuneApp {
                                 .show(ui, |ui| {
                                     ui.label(
                                         egui::RichText::new("●  ЛОКАЛЬНАЯ СЕССИЯ")
-                                            .size(8.0)
+                                            .size(crate::visual::t::KICKER)
                                             .strong()
                                             .color(crate::visual::Palette::BLUE),
                                     );
@@ -838,26 +803,26 @@ impl eframe::App for HertzTuneApp {
                                 "HERTZTUNE  v{}",
                                 env!("CARGO_PKG_VERSION")
                             ))
-                            .size(8.0)
+                            .size(crate::visual::t::KICKER)
                             .strong()
                             .color(crate::visual::Palette::BLUE),
                         );
                         ui.separator();
                         ui.label(
                             egui::RichText::new(format!("CPU  {}", self.monitor.cpu_label()))
-                                .size(8.0)
+                                .size(crate::visual::t::KICKER)
                                 .color(crate::visual::Palette::MUTED),
                         );
                         ui.separator();
                         ui.label(
                             egui::RichText::new(format!("RAM  {}", self.monitor.memory_label()))
-                                .size(8.0)
+                                .size(crate::visual::t::KICKER)
                                 .color(crate::visual::Palette::MUTED),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 egui::RichText::new("WINDOWS  ·  LOCAL")
-                                    .size(8.0)
+                                    .size(crate::visual::t::KICKER)
                                     .color(crate::visual::Palette::MUTED),
                             );
                         });
@@ -920,4 +885,5 @@ fn kicker(ui: &mut egui::Ui, text: &str) {
 }
 pub fn configure_theme(ctx: &egui::Context) {
     ctx.set_visuals(crate::visual::theme());
+    crate::visual::configure_text_styles(ctx);
 }
