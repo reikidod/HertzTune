@@ -21,26 +21,6 @@ impl Palette {
 }
 
 impl HertzRender {
-    /// Draws a compact top navigation tab inspired by native desktop task managers.
-    pub fn top_nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
-        let size = egui::vec2(122.0, 42.0);
-        let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
-        let fill = mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover * 0.8);
-        let painter = ui.painter();
-        if response.hovered() || selected {
-            painter.rect_filled(rect, 9.0, if selected { Palette::BLUE_SOFT } else { fill });
-        }
-        let color = if selected { Palette::BLUE } else { Palette::MUTED };
-        draw_nav_icon(painter, rect.left_center() + egui::vec2(15.0, 0.0), icon, color);
-        painter.text(rect.left_center() + egui::vec2(29.0, 0.0), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(10.0), if selected { Palette::TEXT } else { Palette::MUTED });
-        if selected {
-            let underline = egui::Rect::from_min_size(egui::pos2(rect.left() + 8.0, rect.bottom() - 2.0), egui::vec2(rect.width() - 16.0, 2.0));
-            painter.rect_filled(underline, 1.0, Palette::BLUE);
-        }
-        response.clicked()
-    }
-
     /// Full-width navigation item for the persistent application sidebar.
     pub fn sidebar_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
         let width = ui.available_width();
