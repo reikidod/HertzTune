@@ -6,7 +6,7 @@ mod model;
 mod monitor;
 mod persistence;
 mod updater;
-mod visual;
+pub mod visual;
 
 fn main() -> eframe::Result<()> {
     let icon = image::load_from_memory(include_bytes!("../assets/hertztune.png"))
