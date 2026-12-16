@@ -3,14 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101114">
-  <meta name="description" content="HertzTune — инструмент управления настройками Windows. Диагностика, осознанная оптимизация, резервирование и откат.">
+  <meta name="theme-color" content="#090d14">
+  <meta name="description" content="HertzTune — Windows Performance Toolkit на Rust. Настройки Windows, мониторинг CPU и RAM, резервное копирование и откат изменений.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://reikidod.github.io/HertzTune/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HertzTune">
   <meta property="og:title" content="HertzTune — Take control of your system">
-  <meta property="og:description" content="Точная настройка Windows. Прозрачные изменения. Контроль над результатом.">
+  <meta property="og:description" content="Windows Performance Toolkit. Настраивай осознанно. Измеряй результат. Контролируй изменения.">
+  <meta property="og:url" content="https://reikidod.github.io/HertzTune/">
   <meta property="og:image" content="https://raw.githubusercontent.com/reikidod/HertzTune/main/website/assets/hertztune-transparent.svg">
   <title>HertzTune — Windows Performance Toolkit</title>
-  <link rel="icon" type="image/svg+xml" href="assets/hertztune-transparent.svg"><link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="shortcut icon" href="favicon.ico"><link rel="apple-touch-icon" href="assets/hertztune-transparent.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/hertztune-transparent.svg">
+  <link rel="apple-touch-icon" href="../assets/hertztune.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,112 +23,194 @@
   <script defer src="script.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#home"><img src="assets/hertztune-transparent.svg" alt=""><span>Hertz<span class="brand-blue">Tune</span><small>WINDOWS PERFORMANCE TOOLKIT</small></span></a>
-    <button class="menu-toggle" aria-label="Открыть меню" aria-expanded="false"><i></i><i></i></button>
-    <nav class="navigation" aria-label="Навигация">
-      <a href="#approach">Подход</a><a href="#features">Возможности</a><a href="#workflow">Как работает</a><a href="#roadmap">Развитие</a>
-    </nav>
-    <a class="top-download" href="https://github.com/reikidod/HertzTune/releases/latest">Download <span>↗</span></a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home" aria-label="HertzTune — на главную">
+        <img src="assets/hertztune-transparent.svg" alt="">
+        <span class="brand-name">Hertz<span>Tune</span><small>WINDOWS PERFORMANCE TOOLKIT</small></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="primary-nav">
+        <span></span><span></span>
+      </button>
+      <nav class="navigation" id="primary-nav" aria-label="Основная навигация">
+        <a href="#features">Возможности</a>
+        <a href="#workflow">Принцип работы</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="header-cta" href="https://github.com/reikidod/HertzTune/releases/latest">Скачать <span>↗</span></a>
+    </div>
   </header>
 
   <main id="home">
     <section class="hero">
-      <div class="hero-grid"></div><div class="hero-orb"></div>
-      <div class="hero-content">
-        <div class="eyebrow"><span class="live-dot"></span> BUILT FOR WINDOWS 10 / 11 <b>·</b> OPEN SOURCE</div>
-        <h1>MAKE YOUR<br>SYSTEM <em>YOURS.</em></h1>
-        <p class="hero-subtitle">Не набор случайных твиков. Инструмент, который помогает понимать Windows, управлять настройками и сохранять контроль над каждым изменением.</p>
-        <div class="hero-buttons"><a class="button button-blue" href="https://github.com/reikidod/HertzTune/releases/latest">Скачать HertzTune <span>↓</span></a><a class="button button-outline" href="https://github.com/reikidod/HertzTune">Изучить проект <span>↗</span></a></div>
-        <div class="hero-foot"><span>RUST / EGUI</span><span>WINDOWS X64</span><span>MIT LICENSE</span><span class="version-mark">EARLY DEVELOPMENT</span></div>
-      </div>
-      <div class="hero-visual">
-        <div class="visual-ring ring-one"></div><div class="visual-ring ring-two"></div>
-        <div class="app-window">
-          <div class="window-top"><div class="window-brand"><img src="assets/hertztune-transparent.svg" alt="">HertzTune</div><div class="window-controls"><i></i><i></i><i></i></div></div>
-          <div class="window-body">
-            <aside class="mock-sidebar"><div class="mock-active">◈ <span>Overview</span></div><div>⌁ <span>Latency</span></div><div>⌘ <span>System</span></div><div>◷ <span>History</span></div><div>⚙ <span>Settings</span></div><div class="mock-side-bottom">HERTZTUNE <small>CONTROL CENTER</small></div></aside>
-            <div class="mock-main"><div class="mock-greeting">SYSTEM CONTROL <b>● READY</b></div><h3>Good evening.</h3><p>Your system. Your rules.</p><div class="mock-stats"><div><small>ACTIVE PROFILE</small><strong>Custom</strong><i>Personal setup</i></div><div><small>CHANGES TRACKED</small><strong>10</strong><i>Available settings</i></div></div><div class="mock-module-title">QUICK CONTROLS <span>VIEW ALL ↗</span></div><div class="mock-row"><span class="mock-symbol">⌁</span><div><b>Mouse acceleration</b><small>Input & response</small></div><span class="mock-toggle on"></span></div><div class="mock-row"><span class="mock-symbol">◌</span><div><b>Windows animations</b><small>Desktop experience</small></div><span class="mock-toggle"></span></div><div class="mock-row"><span class="mock-symbol">↶</span><div><b>Restore point</b><small>Previous state saved</small></div><span class="mock-state">SAVED</span></div></div>
+      <div class="hero-noise"></div>
+      <div class="hero-glow"></div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="status-dot"></span> WINDOWS 10 / 11 <i></i> OPEN SOURCE</div>
+          <h1>ТВОЯ СИСТЕМА.<br><span>ТВОИ ПРАВИЛА.</span></h1>
+          <p class="hero-description">Инструмент для точной настройки Windows. Управляй параметрами, наблюдай за системой и сохраняй контроль над каждым изменением.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="https://github.com/reikidod/HertzTune/releases/latest">Скачать HertzTune <span>↓</span></a>
+            <a class="button button-secondary" href="https://github.com/reikidod/HertzTune">Посмотреть исходный код <span>↗</span></a>
           </div>
-          <div class="window-bottom"><span><i></i> ALL SYSTEMS OPERATIONAL</span><span>HERTZTUNE / 0.1</span></div>
+          <div class="hero-meta"><span>RUST</span><b></b><span>WINDOWS X64</span><b></b><span>MIT LICENSE</span></div>
         </div>
-        <div class="visual-caption caption-left"><span>01</span> CONTROL EVERY CHANGE</div><div class="visual-caption caption-right"><span>02</span> RESTORE WHEN NEEDED</div>
+
+        <div class="product-visual" aria-label="Концептуальное представление интерфейса HertzTune">
+          <div class="visual-backdrop"></div>
+          <div class="app-card">
+            <div class="app-titlebar">
+              <div class="app-identity"><img src="assets/hertztune-transparent.svg" alt=""><strong>HertzTune</strong><span>CONTROL CENTER</span></div>
+              <div class="app-window-actions"><i></i><i></i><i></i></div>
+            </div>
+            <div class="app-content">
+              <aside class="app-sidebar">
+                <div class="sidebar-label">WORKSPACE</div>
+                <div class="sidebar-item selected"><span class="side-icon">◫</span>Обзор</div>
+                <div class="sidebar-item"><span class="side-icon">⌁</span>Настройки</div>
+                <div class="sidebar-item"><span class="side-icon">◷</span>История</div>
+                <div class="sidebar-item"><span class="side-icon">⚙</span>Параметры</div>
+                <div class="sidebar-bottom"><span class="side-online"></span> SYSTEM READY</div>
+              </aside>
+              <div class="app-dashboard">
+                <div class="dashboard-top"><div><span class="dashboard-kicker">SYSTEM OVERVIEW</span><h2>Обзор системы</h2></div><span class="preview-tag">UI PREVIEW</span></div>
+                <div class="monitor-grid">
+                  <div class="monitor-card">
+                    <div class="monitor-label"><span>CPU</span><b>LIVE</b></div>
+                    <div class="monitor-value">—<small>%</small></div>
+                    <div class="monitor-track"><i class="cpu-line"></i></div>
+                    <span class="monitor-caption">Загрузка процессора</span>
+                  </div>
+                  <div class="monitor-card">
+                    <div class="monitor-label"><span>MEMORY</span><b>LIVE</b></div>
+                    <div class="monitor-value">—<small>%</small></div>
+                    <div class="monitor-track"><i class="ram-line"></i></div>
+                    <span class="monitor-caption">Использование RAM</span>
+                  </div>
+                </div>
+                <div class="dashboard-section-title">ИНСТРУМЕНТЫ <span>CORE MODULES</span></div>
+                <div class="dashboard-tool"><span class="tool-symbol">⌘</span><span><b>Windows Tweaks</b><small>Настройки системы</small></span><em>10</em></div>
+                <div class="dashboard-tool"><span class="tool-symbol">↶</span><span><b>Backup & Rollback</b><small>Сохранение и восстановление</small></span><span class="tool-arrow">↗</span></div>
+                <div class="dashboard-tool"><span class="tool-symbol">≋</span><span><b>Operation History</b><small>Журнал изменений</small></span><span class="tool-arrow">↗</span></div>
+              </div>
+            </div>
+            <div class="app-statusbar"><span><i></i> HERTZTUNE · DESKTOP</span><span>CONCEPT INTERFACE</span></div>
+          </div>
+          <div class="float-note note-top"><span>01</span> ОСОЗНАННЫЕ НАСТРОЙКИ</div>
+          <div class="float-note note-bottom"><span>02</span> КОНТРОЛЬ И ОТКАТ</div>
+        </div>
       </div>
-      <a class="scroll-cue" href="#approach"><span></span> SCROLL TO EXPLORE</a>
+      <a class="hero-scroll" href="#features"><span></span> ИЗУЧИТЬ ВОЗМОЖНОСТИ</a>
     </section>
 
-    <section class="metrics-band">
-      <div class="metric"><strong>01</strong><span>ПОНЯТНЫЙ КОНТРОЛЬ</span></div>
-      <div class="metric"><strong>02</strong><span>BACKUP BEFORE APPLY</span></div>
-      <div class="metric"><strong>03</strong><span>ИСТОРИЯ И ОТКАТ</span></div>
-      <div class="metric"><strong>∞</strong><span>OPEN SOURCE APPROACH</span></div>
+    <section class="trust-strip" aria-label="Ключевые принципы проекта">
+      <div><strong>01</strong><span>ПОНЯТНЫЕ ИЗМЕНЕНИЯ</span></div>
+      <div><strong>02</strong><span>BACKUP BEFORE APPLY</span></div>
+      <div><strong>03</strong><span>ИСТОРИЯ ОПЕРАЦИЙ</span></div>
+      <div><strong>∞</strong><span>OPEN SOURCE</span></div>
     </section>
 
-    <section class="section approach-section" id="approach">
-      <div class="section-index">§ 01 — OUR APPROACH</div>
-      <div class="section-head"><h2>Сначала понять.<br><span>Потом настраивать.</span></h2><p>Хорошая оптимизация начинается не с кнопки «ускорить всё». Она начинается с понимания того, что делает конкретная настройка и как вернуть исходное состояние.</p></div>
-      <div class="approach-panel"><div class="approach-mark"><img src="assets/hertztune-transparent.svg" alt="HertzTune"></div><div class="approach-copy"><div class="micro-label">THE HERTZTUNE METHOD</div><h3>Никакой магии.<br>Только осознанные изменения.</h3><p>Каждый системный параметр должен иметь конкретное назначение, проверяемое состояние и понятную историю. HertzTune развивается именно вокруг этого принципа.</p><a class="inline-link" href="https://github.com/reikidod/HertzTune#безопасность-и-откат">Принципы проекта <span>↗</span></a></div><div class="approach-number">HT<span>.</span></div></div>
+    <section class="section intro-section" id="approach">
+      <div class="section-kicker">01 / PHILOSOPHY</div>
+      <div class="section-heading">
+        <h2>Не магическая кнопка.<br><span>Инструмент контроля.</span></h2>
+        <p>Оптимизация — это не максимальное количество переключателей. Важно понимать, что меняется, зачем это нужно и как вернуть исходное состояние.</p>
+      </div>
+      <div class="principle-panel">
+        <div class="principle-icon"><img src="assets/hertztune-transparent.svg" alt=""></div>
+        <div class="principle-copy"><span>THE HERTZTUNE PRINCIPLE</span><h3>Сначала понять.<br>Потом применять.</h3><p>Каждая настройка должна иметь назначение, проверяемое состояние и понятный способ восстановления. Никаких обещаний прироста FPS без измерений.</p><a class="text-link" href="https://github.com/reikidod/HertzTune#безопасность-и-откат">Как устроены изменения <span>↗</span></a></div>
+        <div class="principle-watermark">HT.</div>
+      </div>
     </section>
 
     <section class="section features-section" id="features">
-      <div class="section-index">§ 02 — WHAT'S INSIDE</div>
-      <div class="section-head"><h2>Инструменты для<br><span>твоей системы.</span></h2><p>Функции, которые уже есть в коде проекта. Новые модули будут появляться по мере реализации и тестирования.</p></div>
-      <div class="feature-list">
-        <article class="feature"><div class="feature-no">01</div><div class="feature-icon">⌘</div><div class="feature-text"><h3>Windows Tweaks</h3><p>Каталог пользовательских настроек Windows: параметры ввода, игрового режима, интерфейса и специальных возможностей.</p><small>10 SETTINGS IN CURRENT CATALOG</small></div><div class="feature-arrow">↗</div></article>
-        <article class="feature"><div class="feature-no">02</div><div class="feature-icon">↶</div><div class="feature-text"><h3>Backup & Rollback</h3><p>Сохранение исходного типа и значения поддерживаемых параметров реестра до изменения. Восстановление предыдущего состояния.</p><small>BACKUP BEFORE WRITE</small></div><div class="feature-arrow">↗</div></article>
-        <article class="feature"><div class="feature-no">03</div><div class="feature-icon">≋</div><div class="feature-text"><h3>Operation History</h3><p>История действий помогает видеть, какие операции выполнялись и какие настройки затрагивались.</p><small>TRACE YOUR CHANGES</small></div><div class="feature-arrow">↗</div></article>
-        <article class="feature"><div class="feature-no">04</div><div class="feature-icon">◉</div><div class="feature-text"><h3>Transparent by design</h3><p>Никаких гарантированных «+ FPS» без измерений. Мы отделяем реализованные функции от идей и не выдаём предположения за результаты тестов.</p><small>NO FAKE BENCHMARKS</small></div><div class="feature-arrow">↗</div></article>
+      <div class="section-kicker">02 / CAPABILITIES</div>
+      <div class="section-heading">
+        <h2>Всё необходимое.<br><span>Ничего лишнего.</span></h2>
+        <p>Только функции, которые уже присутствуют в проекте. Возможности в разработке отдельно отмечены в дорожной карте.</p>
       </div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">⌘</span><span class="feature-index">01</span></div><h3>Windows Tweaks</h3><p>Каталог из 10 пользовательских настроек: ввод, игровые параметры, интерфейс Windows и специальные возможности.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">◉</span><span class="feature-index">02</span></div><h3>System Monitor</h3><p>Базовый мониторинг загрузки CPU и использования оперативной памяти в реальном времени.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">↶</span><span class="feature-index">03</span></div><h3>Backup & Rollback</h3><p>Сохранение исходного типа и значения параметров реестра и восстановление предыдущего состояния.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">≋</span><span class="feature-index">04</span></div><h3>Operation History</h3><p>История действий показывает, какие операции выполнялись и какие настройки затрагивались.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+      </div>
+      <p class="feature-footnote">Мониторинг датчиков, расширенные тесты производительности и дополнительные системные инструменты — в планах разработки, а не в текущем функционале.</p>
     </section>
 
-    <section class="method-section" id="workflow">
-      <div class="method-inner">
-        <div class="section-index">§ 03 — HOW IT WORKS</div>
-        <div class="section-head"><h2>Каждый шаг<br><span>имеет значение.</span></h2><p>Базовый цикл работы с поддерживаемыми параметрами — от сохранения исходных данных до возможного восстановления.</p></div>
-        <div class="steps">
-          <article><span class="step-no">01 / SNAPSHOT</span><div class="step-icon">▤</div><h3>Сохраняем</h3><p>Фиксируем исходное состояние параметра, прежде чем изменить его.</p></article>
-          <article><span class="step-no">02 / APPLY</span><div class="step-icon">⌁</div><h3>Применяем</h3><p>Изменение выполняется после выбора и подтверждения пользователем.</p></article>
-          <article><span class="step-no">03 / VERIFY</span><div class="step-icon">◎</div><h3>Проверяем</h3><p>Проверяем состояние поддерживаемой настройки и записываем операцию в историю.</p></article>
-          <article><span class="step-no">04 / RESTORE</span><div class="step-icon">↶</div><h3>Возвращаем</h3><p>При необходимости восстанавливаем сохранённое исходное значение.</p></article>
+    <section class="workflow-section" id="workflow">
+      <div class="workflow-inner">
+        <div class="section-kicker">03 / WORKFLOW</div>
+        <div class="section-heading">
+          <h2>Каждое действие<br><span>под контролем.</span></h2>
+          <p>HertzTune строит работу с поддерживаемыми параметрами вокруг сохранения исходного состояния и прозрачной истории.</p>
         </div>
-        <div class="method-note"><b>ВАЖНО</b><span>Механизм отката охватывает только операции, для которых HertzTune сохранил состояние. Он не является универсальным восстановлением Windows.</span></div>
+        <div class="workflow-steps">
+          <article><span class="step-index">01 / BACKUP</span><div class="step-visual">▤</div><h3>Сохраняем</h3><p>Фиксируем исходное значение и тип параметра до изменения.</p></article>
+          <article><span class="step-index">02 / APPLY</span><div class="step-visual">⌁</div><h3>Применяем</h3><p>Выполняем выбранное изменение после подтверждения.</p></article>
+          <article><span class="step-index">03 / VERIFY</span><div class="step-visual">◎</div><h3>Проверяем</h3><p>Сверяем состояние поддерживаемой настройки и записываем операцию.</p></article>
+          <article><span class="step-index">04 / RESTORE</span><div class="step-visual">↶</div><h3>Возвращаем</h3><p>При необходимости восстанавливаем сохранённое исходное состояние.</p></article>
+        </div>
+        <div class="scope-note"><b>ОБЛАСТЬ ОТКАТА</b><span>HertzTune восстанавливает только те параметры, для которых приложение сохранило исходное состояние. Это не универсальное восстановление Windows.</span></div>
       </div>
     </section>
 
     <section class="section roadmap-section" id="roadmap">
-      <div class="section-index">§ 04 — THE ROAD AHEAD</div>
-      <div class="section-head"><h2>Строим не на словах.<br><span>Строим по этапам.</span></h2><p>Дорожная карта открыта. Статус каждой функции будет меняться только после реализации в репозитории.</p></div>
-      <div class="roadmap-grid">
-        <article class="roadmap-card done"><div class="roadmap-meta"><span>PHASE 01</span><b>FOUNDATION</b></div><h3>Основа приложения</h3><p>Desktop UI, каталог настроек, резервирование реестра, rollback, история и CI.</p><div class="roadmap-status"><i></i> CORE IMPLEMENTED</div></article>
-        <article class="roadmap-card"><div class="roadmap-meta"><span>PHASE 02</span><b>MEASUREMENT</b></div><h3>Диагностика и измерения</h3><p>Оборудование, датчики, воспроизводимые тесты и сравнение результатов до/после.</p><div class="roadmap-status planned">PLANNED</div></article>
-        <article class="roadmap-card"><div class="roadmap-meta"><span>PHASE 03</span><b>SYSTEM TOOLS</b></div><h3>Системные инструменты</h3><p>Автозагрузка, службы, питание и очистка с предварительным просмотром.</p><div class="roadmap-status planned">PLANNED</div></article>
+      <div class="section-kicker">04 / ROADMAP</div>
+      <div class="section-heading">
+        <h2>Развитие по этапам.<br><span>Без фиктивных обещаний.</span></h2>
+        <p>Статусы отражают текущее состояние разработки. Новые функции появятся на сайте после реализации и проверки.</p>
       </div>
-      <a class="inline-link roadmap-link" href="https://github.com/reikidod/HertzTune/blob/main/docs/ROADMAP.md">Полная дорожная карта на GitHub <span>↗</span></a>
+      <div class="roadmap-grid">
+        <article class="roadmap-card completed"><div class="roadmap-head"><span>PHASE 01</span><b>FOUNDATION</b></div><h3>Основа приложения</h3><p>Desktop UI, каталог настроек, мониторинг CPU/RAM, резервирование реестра, rollback и история.</p><div class="roadmap-status"><i></i> CORE IMPLEMENTED</div></article>
+        <article class="roadmap-card"><div class="roadmap-head"><span>PHASE 02</span><b>MEASUREMENT</b></div><h3>Диагностика и измерения</h3><p>Сведения об оборудовании, датчики, повторяемые тесты и сравнение результатов до и после.</p><div class="roadmap-status planned">PLANNED</div></article>
+        <article class="roadmap-card"><div class="roadmap-head"><span>PHASE 03</span><b>SYSTEM TOOLS</b></div><h3>Системные инструменты</h3><p>Автозагрузка, службы, питание и очистка с предварительным просмотром операций.</p><div class="roadmap-status planned">PLANNED</div></article>
+      </div>
+      <a class="text-link roadmap-link" href="https://github.com/reikidod/HertzTune/blob/main/docs/ROADMAP.md">Полная дорожная карта на GitHub <span>↗</span></a>
     </section>
 
-    <section class="download-cta">
-      <div class="cta-grid"></div><div class="cta-content"><img src="assets/hertztune-transparent.svg" alt="HertzTune"><div class="section-index">HERTZTUNE FOR WINDOWS</div><h2>Take control<br><span>of your system.</span></h2><p>Следи за развитием HertzTune, изучай исходный код и загружай опубликованные версии.</p><div class="hero-buttons"><a class="button button-blue" href="https://github.com/reikidod/HertzTune/releases/latest">Скачать приложение <span>↗</span></a><a class="button button-outline" href="https://github.com/reikidod/HertzTune">GitHub repository <span>↗</span></a></div><small>Windows 10 / 11 · x64 · Open source · MIT</small></div>
+    <section class="download-section">
+      <div class="download-grid"></div>
+      <div class="download-inner">
+        <div class="download-mark"><img src="assets/hertztune-transparent.svg" alt=""></div>
+        <div class="section-kicker">HERTZTUNE FOR WINDOWS</div>
+        <h2>Возьми систему<br><span>под контроль.</span></h2>
+        <p>Следи за развитием проекта, изучай исходный код и загружай опубликованные версии HertzTune.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="https://github.com/reikidod/HertzTune/releases/latest">Скачать приложение <span>↗</span></a>
+          <a class="button button-secondary" href="https://github.com/reikidod/HertzTune">GitHub repository <span>↗</span></a>
+        </div>
+        <div class="download-meta">WINDOWS 10 / 11 · X64 · RUST · MIT LICENSE</div>
+      </div>
     </section>
 
-    <section class="section faq-section" id="faq"><div class="section-index">§ 05 — FAQ</div><div class="section-head"><h2>Вопросы.<br><span>Честные ответы.</span></h2></div><div class="faq-list">
-      <details><summary>Программа гарантирует прирост FPS?</summary><p>Нет. Текущий каталог содержит настройки Windows, а не универсальный способ ускорить любой компьютер. Результат зависит от системы и сценария; гарантии прироста не заявляются.</p></details>
-      <details><summary>Можно ли отменить изменения?</summary><p>Для поддерживаемых операций сохраняется исходное состояние реестра и доступен механизм восстановления. Это не заменяет точку восстановления Windows и не отменяет изменения, сделанные другими программами.</p></details>
-      <details><summary>Какие версии Windows поддерживаются?</summary><p>Целевая платформа — Windows 10 и Windows 11 x64. Полная матрица проверки на реальных конфигурациях остаётся частью разработки.</p></details>
-      <details><summary>Где найти загрузки?</summary><p>В разделе <a href="https://github.com/reikidod/HertzTune/releases">GitHub Releases</a>. Portable и installer доступны только если приложены к конкретному опубликованному релизу.</p></details>
-    </div></section>
+    <section class="section faq-section" id="faq">
+      <div class="section-kicker">05 / FAQ</div>
+      <div class="section-heading"><h2>Частые вопросы.<br><span>Прямые ответы.</span></h2></div>
+      <div class="faq-list">
+        <details><summary>HertzTune гарантирует прирост FPS?</summary><p>Нет. Текущий каталог содержит настройки Windows, а не универсальный способ ускорить любой компьютер. Результат зависит от системы и сценария; гарантии прироста не заявляются.</p></details>
+        <details><summary>Можно ли отменить изменения?</summary><p>Для поддерживаемых операций сохраняется исходное состояние реестра и доступен механизм восстановления. Он не отменяет изменения, сделанные другими программами, и не заменяет точку восстановления Windows.</p></details>
+        <details><summary>Что уже работает в приложении?</summary><p>Базовый desktop-интерфейс, каталог из 10 настроек, мониторинг CPU и RAM, резервирование и восстановление параметров реестра, проверка записанного значения и история операций.</p></details>
+        <details><summary>Какие версии Windows поддерживаются?</summary><p>Целевая платформа проекта — Windows 10 и Windows 11 x64. Полная матрица проверки на реальных конфигурациях остаётся частью разработки.</p></details>
+        <details><summary>Где скачать установщик или portable-версию?</summary><p>В <a href="https://github.com/reikidod/HertzTune/releases">GitHub Releases</a>. Доступны только те пакеты, которые приложены к опубликованному релизу.</p></details>
+      </div>
+    </section>
   </main>
 
-  <footer class="footer">
-  <div class="footer-main">
-    <div class="footer-brand-block">
-      <a class="brand" href="#home"><img src="assets/hertztune-transparent.svg" alt=""><span>Hertz<span class="brand-blue">Tune</span><small>WINDOWS PERFORMANCE TOOLKIT</small></span></a>
-      <p>Точная настройка Windows.<br>Прозрачные изменения. Полный контроль.</p>
-      <span class="footer-license">OPEN SOURCE · MIT LICENSE</span>
+  <footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="#home"><img src="assets/hertztune-transparent.svg" alt=""><span class="brand-name">Hertz<span>Tune</span><small>WINDOWS PERFORMANCE TOOLKIT</small></span></a>
+        <p>Настраивай осознанно.<br>Измеряй результат. Контролируй изменения.</p>
+        <span class="footer-license">OPEN SOURCE · MIT LICENSE</span>
+      </div>
+      <div class="footer-column"><h3>PROJECT</h3><a href="https://github.com/reikidod/HertzTune">Исходный код <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/releases/latest">Последний релиз <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/commits/main">История изменений <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/blob/main/LICENSE">Лицензия MIT <span>↗</span></a></div>
+      <div class="footer-column"><h3>SUPPORT</h3><a href="https://github.com/reikidod/HertzTune/issues">Сообщить об ошибке <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/discussions">Обсуждения <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/blob/main/README.md">Документация <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/blob/main/docs/ROADMAP.md">Roadmap <span>↗</span></a></div>
+      <div class="footer-column"><h3>EXPLORE</h3><a href="#features">Возможности <span>↓</span></a><a href="#workflow">Принцип работы <span>↓</span></a><a href="#roadmap">Развитие <span>↓</span></a><a href="#faq">FAQ <span>↓</span></a></div>
     </div>
-    <div class="footer-column"><h3>PROJECT</h3><a href="https://github.com/reikidod/HertzTune">Исходный код <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/releases/latest">Последний релиз <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/commits/main">История изменений <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/blob/main/LICENSE">Лицензия MIT <span>↗</span></a></div>
-    <div class="footer-column"><h3>SUPPORT & DOCS</h3><a href="https://github.com/reikidod/HertzTune/issues">Сообщить об ошибке <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/discussions">Обсуждения <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/blob/main/docs/ROADMAP.md">Дорожная карта <span>↗</span></a><a href="https://github.com/reikidod/HertzTune/blob/main/README.md">Документация проекта <span>↗</span></a></div>
-    <div class="footer-column"><h3>EXPLORE</h3><a href="#approach">Подход проекта <span>↓</span></a><a href="#features">Возможности <span>↓</span></a><a href="#workflow">Как работает <span>↓</span></a><a href="#faq">FAQ <span>↓</span></a></div>
-  </div>
-  <div class="footer-bottom"><span>© 2026 HERTZTUNE PROJECT</span><span>BUILT WITH RUST · FOR WINDOWS 10 / 11</span><a href="#home">НАВЕРХ ↑</a></div>
-</footer>
-</body></html>
+    <div class="footer-bottom"><span>© 2026 HERTZTUNE PROJECT</span><span>BUILT WITH RUST · FOR WINDOWS 10 / 11</span><a href="#home">НАВЕРХ ↑</a></div>
+  </footer>
+</body>
+</html>
