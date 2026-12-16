@@ -537,7 +537,8 @@ impl eframe::App for HertzTuneApp {
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
             egui::TopBottomPanel::top("hertztune_navigation")
-                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).corner_radius(egui::CornerRadius::same(12))\n                    .inner_margin(egui::Margin::symmetric(20, 10)))
+                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).corner_radius(egui::CornerRadius::same(12))
+                    .inner_margin(egui::Margin::symmetric(20, 10)))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.horizontal(|ui| {
@@ -575,7 +576,8 @@ impl eframe::App for HertzTuneApp {
                     });
                 });
             egui::TopBottomPanel::bottom("hertztune_status")
-                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).corner_radius(egui::CornerRadius::same(10))\n                    .inner_margin(egui::Margin::symmetric(18, 7)))
+                .frame(egui::Frame::new().fill(crate::visual::Palette::SURFACE).stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER)).corner_radius(egui::CornerRadius::same(10))
+                    .inner_margin(egui::Margin::symmetric(18, 7)))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new(format!("HERTZTUNE  v{}", env!("CARGO_PKG_VERSION"))).size(8.0).strong().color(crate::visual::Palette::BLUE));
