@@ -90,7 +90,7 @@ impl HertzRender {
             rect,
             9.0,
             fill,
-            egui::Stroke::new(1.0, stroke),
+            egui::Stroke::new(1.0_f32, stroke),
             egui::StrokeKind::Inside,
         );
         ui.painter().text(
@@ -137,7 +137,7 @@ impl HertzRender {
             let y = egui::lerp(plot.bottom()..=plot.top(), fraction);
             painter.line_segment(
                 [egui::pos2(plot.left(), y), egui::pos2(plot.right(), y)],
-                egui::Stroke::new(1.0, Palette::BORDER.linear_multiply(0.55)),
+                egui::Stroke::new(1.0_f32, Palette::BORDER.linear_multiply(0.55)),
             );
         }
         if samples.len() < 2 {
@@ -166,7 +166,7 @@ impl HertzRender {
                     egui::Stroke::NONE,
                 ));
             }
-            painter.add(egui::Shape::line(points, egui::Stroke::new(2.2, color)));
+            painter.add(egui::Shape::line(points, egui::Stroke::new(2.2_f32, color)));
         };
         draw_series(0, Palette::CYAN);
         draw_series(1, Palette::BLUE);
@@ -183,7 +183,7 @@ pub fn button_primary(ui: &mut egui::Ui, label: &str) -> egui::Response {
                 .color(Palette::TEXT),
         )
         .fill(Palette::BLUE)
-        .stroke(egui::Stroke::new(1.0, Palette::BORDER_ACCENT))
+        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT))
         .corner_radius(egui::CornerRadius::same(9)),
     )
 }
@@ -192,7 +192,7 @@ pub fn button_ghost(ui: &mut egui::Ui, label: &str) -> egui::Response {
     ui.add(
         egui::Button::new(egui::RichText::new(label).size(t::LABEL).color(Palette::MUTED))
             .fill(Palette::SURFACE_RAISED)
-            .stroke(egui::Stroke::new(1.0, Palette::BORDER))
+            .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
             .corner_radius(egui::CornerRadius::same(9)),
     )
 }
@@ -200,7 +200,7 @@ pub fn button_ghost(ui: &mut egui::Ui, label: &str) -> egui::Response {
 pub fn status_pill(ui: &mut egui::Ui, label: &str, color: egui::Color32) {
     egui::Frame::new()
         .fill(color.linear_multiply(0.16))
-        .stroke(egui::Stroke::new(1.0, color.linear_multiply(0.65)))
+        .stroke(egui::Stroke::new(1.0_f32, color.linear_multiply(0.65)))
         .corner_radius(egui::CornerRadius::same(8))
         .inner_margin(egui::Margin::symmetric(10, 5))
         .show(ui, |ui| {
@@ -244,7 +244,7 @@ pub fn section<R>(
 pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
-        .stroke(egui::Stroke::new(1.0, Palette::BORDER))
+        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
         .corner_radius(egui::CornerRadius::same(13))
         .inner_margin(egui::Margin::same(18))
 }
@@ -252,7 +252,7 @@ pub fn card() -> egui::Frame {
 pub fn card_accent() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
-        .stroke(egui::Stroke::new(1.0, Palette::BORDER_ACCENT))
+        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT))
         .corner_radius(egui::CornerRadius::same(13))
         .inner_margin(egui::Margin::same(19))
 }
@@ -279,7 +279,7 @@ fn draw_nav_icon(
     color: egui::Color32,
 ) {
     use egui::{vec2, Stroke};
-    let stroke = Stroke::new(1.7, color);
+    let stroke = Stroke::new(1.7_f32, color);
     let line = |a: egui::Pos2, b: egui::Pos2| painter.line_segment([a, b], stroke);
     match icon {
         "grid" => {
@@ -348,7 +348,7 @@ pub fn theme() -> egui::Visuals {
     visuals.widgets.active.fg_stroke.color = Palette::TEXT;
     visuals.selection.bg_fill = Palette::BLUE;
     visuals.selection.stroke.color = Palette::TEXT;
-    visuals.window_stroke = egui::Stroke::new(1.0, Palette::BORDER);
+    visuals.window_stroke = egui::Stroke::new(1.0_f32, Palette::BORDER);
     visuals
 }
 
