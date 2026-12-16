@@ -8,10 +8,10 @@ pub struct HertzRender;
 pub struct Palette;
 
 impl Palette {
-    pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(14, 16, 20);
-    pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(25, 29, 37);
-    pub const SURFACE_RAISED: egui::Color32 = egui::Color32::from_rgb(31, 37, 47);
-    pub const BORDER: egui::Color32 = egui::Color32::from_rgb(47, 57, 72);
+    pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(11, 17, 27);
+    pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(17, 26, 40);
+    pub const SURFACE_RAISED: egui::Color32 = egui::Color32::from_rgb(24, 36, 54);
+    pub const BORDER: egui::Color32 = egui::Color32::from_rgb(39, 55, 77);
     pub const BORDER_ACCENT: egui::Color32 = egui::Color32::from_rgb(42, 104, 174);
     pub const BLUE: egui::Color32 = egui::Color32::from_rgb(62, 145, 255);
     pub const CYAN: egui::Color32 = egui::Color32::from_rgb(64, 190, 220);
@@ -37,6 +37,34 @@ impl HertzRender {
         if selected {
             let underline = egui::Rect::from_min_size(egui::pos2(rect.left() + 8.0, rect.bottom() - 2.0), egui::vec2(rect.width() - 16.0, 2.0));
             painter.rect_filled(underline, 1.0, Palette::BLUE);
+        }
+        response.clicked()
+    }
+
+    /// Full-width navigation item for the persistent application sidebar.
+    pub fn sidebar_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
+        let width = ui.available_width();
+        let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 42.0), egui::Sense::click());
+        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
+        let fill = if selected { Palette::BLUE_SOFT } else { mix_color(Palette::SURFACE, Palette::SURFACE_RAISED, hover * 0.8) };
+        if selected || response.hovered() {
+            ui.painter().rect_filled(rect, 8.0, fill);
+        }
+        let color = if selected { Palette::BLUE } else { Palette::MUTED };
+        draw_nav_icon(ui.painter(), rect.left_center() + egui::vec2(18.0, 0.0), icon, color);
+        ui.painter().text(
+            rect.left_center() + egui::vec2(38.0, 0.0),
+            egui::Align2::LEFT_CENTER,
+            title,
+            egui::FontId::proportional(11.0),
+            if selected { Palette::TEXT } else { Palette::MUTED },
+        );
+        if selected {
+            let indicator = egui::Rect::from_min_size(
+                egui::pos2(rect.left() + 1.0, rect.top() + 9.0),
+                egui::vec2(3.0, rect.height() - 18.0),
+            );
+            ui.painter().rect_filled(indicator, 2.0, Palette::BLUE);
         }
         response.clicked()
     }
@@ -162,13 +190,17 @@ pub fn theme() -> egui::Visuals {
     visuals.window_fill = Palette::SURFACE;
     visuals.extreme_bg_color = Palette::CANVAS;
     visuals.faint_bg_color = Palette::SURFACE;
-    visuals.widgets.noninteractive.bg_fill = Palette::SURFACE;\n    visuals.widgets.noninteractive.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.noninteractive.bg_fill = Palette::SURFACE;
+    visuals.widgets.noninteractive.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.noninteractive.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.inactive.bg_fill = Palette::SURFACE;\n    visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.inactive.bg_fill = Palette::SURFACE;
+    visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.inactive.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.hovered.bg_fill = Palette::SURFACE_RAISED;\n    visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.hovered.bg_fill = Palette::SURFACE_RAISED;
+    visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.hovered.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.active.bg_fill = Palette::BLUE_SOFT;\n    visuals.widgets.active.corner_radius = egui::CornerRadius::same(8);
+    visuals.widgets.active.bg_fill = Palette::BLUE_SOFT;
+    visuals.widgets.active.corner_radius = egui::CornerRadius::same(8);
     visuals.widgets.active.fg_stroke.color = Palette::TEXT;
     visuals.selection.bg_fill = Palette::BLUE;
     visuals.selection.stroke.color = Palette::TEXT;
@@ -180,7 +212,8 @@ pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
-        .corner_radius(egui::CornerRadius::same(12))\n        .inner_margin(egui::Margin::same(17))
+        .corner_radius(egui::CornerRadius::same(12))
+        .inner_margin(egui::Margin::same(17))
 }
 
 pub fn card_accent() -> egui::Frame {
