@@ -250,6 +250,23 @@ fn draw_nav_icon(painter: &egui::Painter, center: egui::Pos2, icon: &str, color:
                 painter.circle_stroke(center + vec2(x, y), 2.2, stroke);
             }
         }
+        "gpu" => {
+            painter.rect_stroke(egui::Rect::from_center_size(center, vec2(12.0, 10.0)), 2.0, stroke, egui::StrokeKind::Inside);
+            painter.circle_stroke(center, 3.2, stroke);
+            for (a, b) in [
+                (vec2(-8.0, -3.0), vec2(-6.0, -3.0)),
+                (vec2(-8.0, 3.0), vec2(-6.0, 3.0)),
+                (vec2(6.0, -3.0), vec2(8.0, -3.0)),
+                (vec2(6.0, 3.0), vec2(8.0, 3.0)),
+            ] { line(center + a, center + b); }
+        }
+        "chart" => {
+            line(center + vec2(-7.0, 6.0), center + vec2(-7.0, -6.0));
+            line(center + vec2(-7.0, 6.0), center + vec2(8.0, 6.0));
+            line(center + vec2(-4.0, 3.0), center + vec2(0.0, -1.0));
+            line(center + vec2(0.0, -1.0), center + vec2(3.0, 1.0));
+            line(center + vec2(3.0, 1.0), center + vec2(7.0, -5.0));
+        }
         "history" => {
             painter.circle_stroke(center, 6.5, stroke);
             line(center, center + vec2(0.0, -4.0));
