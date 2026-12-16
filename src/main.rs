@@ -7,6 +7,8 @@ mod monitor;
 mod persistence;
 mod visual;
 mod updater;
+mod nvidia;
+mod benchmark;
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
