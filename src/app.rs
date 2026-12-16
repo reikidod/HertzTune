@@ -136,7 +136,6 @@ impl HertzTuneApp {
                     .color(crate::visual::Palette::MUTED),
                 );
             });
-);
         });
         ui.add_space(22.0);
 
