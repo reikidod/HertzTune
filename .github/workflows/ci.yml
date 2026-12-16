@@ -6,7 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
@@ -17,6 +17,13 @@ jobs:
           targets: x86_64-pc-windows-msvc
           components: rustfmt, clippy
       - name: Format Rust sources
+        run: cargo fmt --all
+      - name: Commit formatting on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'Apply rustfmt formatting [skip ci]'
+      - name: Verify Rust formatting
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings
