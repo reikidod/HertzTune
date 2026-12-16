@@ -563,7 +563,6 @@ impl eframe::App for HertzTuneApp {
                     kicker(ui, "WORKSPACE");
                     ui.add_space(7.0);
                     if crate::visual::HertzRender::sidebar_item(ui, "grid", "Обзор", self.page == Page::Home) { self.page = Page::Home; }
-                    if crate::visual::HertzRender::sidebar_item(ui, "gamepad", "Игры и профили", false) { self.notice = "Раздел игровых профилей будет добавлен следующим этапом.".into(); }
                     if crate::visual::HertzRender::sidebar_item(ui, "sliders", "Оптимизация", self.page == Page::Tweaks) { self.page = Page::Tweaks; }
                     if crate::visual::HertzRender::sidebar_item(ui, "gpu", "NVIDIA Tuning", self.page == Page::Nvidia) { self.page = Page::Nvidia; }
                     if crate::visual::HertzRender::sidebar_item(ui, "chart", "Benchmark Center", self.page == Page::Benchmark) { self.page = Page::Benchmark; }
@@ -582,7 +581,7 @@ impl eframe::App for HertzTuneApp {
                             .show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     ui.painter().circle_filled(ui.cursor().left_center() + egui::vec2(4.0, 0.0), 3.5, egui::Color32::from_rgb(91, 190, 139));
-                                    ui.label(egui::RichText::new("СИСТЕМА АКТИВНА").size(8.0).strong().color(crate::visual::Palette::TEXT));
+                                    ui.label(egui::RichText::new("МОНИТОРИНГ АКТИВЕН").size(8.0).strong().color(crate::visual::Palette::TEXT));
                                 });
                                 ui.add_space(6.0);
                                 ui.label(egui::RichText::new(format!("CPU  {}", self.monitor.cpu_label())).size(9.0).color(crate::visual::Palette::MUTED));
