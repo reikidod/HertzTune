@@ -136,224 +136,176 @@ impl HertzTuneApp {
             if let Some(logo) = &self.logo {
                 egui::Frame::new()
                     .fill(crate::visual::Palette::BLUE_SOFT)
-                    .stroke(egui::Stroke::new(
-                        1.0_f32,
-                        crate::visual::Palette::BORDER_ACCENT,
-                    ))
-                    .corner_radius(egui::CornerRadius::same(14))
-                    .inner_margin(egui::Margin::same(6))
+                    .stroke(egui::Stroke::new(1.0, crate::visual::Palette::BORDER_ACCENT))
+                    .corner_radius(egui::CornerRadius::same(16))
+                    .inner_margin(egui::Margin::same(7))
                     .show(ui, |ui| {
-                        ui.add(egui::Image::new((logo.id(), egui::vec2(54.0, 54.0))));
+                        ui.add(egui::Image::new((logo.id(), egui::vec2(58.0, 58.0))));
                     });
-                ui.add_space(10.0);
+                ui.add_space(13.0);
             }
             ui.vertical(|ui| {
-                kicker(ui, "01  /  SYSTEM OVERVIEW");
-                ui.add_space(5.0);
-                ui.heading(
-                    egui::RichText::new("Панель управления")
-                        .size(27.0)
-                        .strong()
-                        .color(crate::visual::Palette::TEXT),
-                );
-                ui.label(
-                    egui::RichText::new(
-                        "Мониторинг состояния Windows и быстрый доступ к настройкам.",
-                    )
-                    .size(11.0)
-                    .color(crate::visual::Palette::MUTED),
-                );
+                kicker(ui, "01 / SYSTEM OVERVIEW");
+                ui.add_space(4.0);
+                ui.heading(egui::RichText::new("Панель управления").size(30.0).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new("Состояние системы, настройки производительности и управление изменениями.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
             });
-        });
-        ui.add_space(22.0);
-
-        ui.columns(3, |columns| {
-            crate::visual::card_accent().show(&mut columns[0], |ui| {
-                ui.set_min_height(156.0);
-                kicker(ui, "БЫСТРЫЙ ДОСТУП");
-                ui.add_space(11.0);
-                ui.label(egui::RichText::new("Настройте систему").size(19.0).strong().color(crate::visual::Palette::TEXT));
-                ui.label(egui::RichText::new("Выберите отдельные параметры Windows и применяйте только нужные изменения.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
-                ui.add_space(13.0);
-                if crate::visual::button_primary(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
-                    self.navigate(Page::Tweaks);
-                }
-                ui.add_space(9.0);
-                ui.label(egui::RichText::new(format!("{} доступных параметров", self.catalog.len())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-            });
-            crate::visual::card().show(&mut columns[1], |ui| {
-                ui.set_min_height(172.0);
-                kicker(ui, "ОПЕРАТИВНАЯ ПАМЯТЬ");
-                ui.add_space(11.0);
-                ui.label(egui::RichText::new(self.monitor.memory_label()).size(21.0).strong().color(crate::visual::Palette::TEXT));
-                ui.add_space(5.0);
-                crate::visual::HertzRender::meter(ui, self.monitor.memory_fraction(), crate::visual::Palette::BLUE, 7.0);
-                ui.add_space(12.0);
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("ЗАГРУЗКА CPU").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::BLUE));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(self.monitor.cpu_label()).size(14.0).strong().color(crate::visual::Palette::TEXT));
-                    });
-                });
-                crate::visual::HertzRender::meter(ui, self.monitor.cpu_fraction(), crate::visual::Palette::CYAN, 6.0);
-                ui.add_space(5.0);
-                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-            });
-            crate::visual::card().show(&mut columns[2], |ui| {
-                ui.set_min_height(172.0);
-                kicker(ui, "РЕЗЕРВИРОВАНИЕ И ОТКАТ");
-                ui.add_space(11.0);
-                ui.label(egui::RichText::new("Контроль изменений").size(18.0).strong().color(crate::visual::Palette::TEXT));
-                ui.label(egui::RichText::new("Исходные значения сохраняются перед поддерживаемыми операциями.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
-                ui.add_space(14.0);
-                if ui.add_sized([ui.available_width(), 35.0], egui::Button::new("ОТКРЫТЬ ЖУРНАЛ  →")).clicked() {
-                    self.navigate(Page::History);
-                }
-                ui.add_space(7.0);
-                ui.label(egui::RichText::new("Доступен откат сохранённых состояний").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                crate::visual::status_pill(ui, "HERTZTUNE ONLINE", crate::visual::Palette::SUCCESS);
             });
         });
 
-        ui.add_space(14.0);
+        ui.add_space(18.0);
         ui.columns(2, |columns| {
-            crate::visual::card().show(&mut columns[0], |ui| {
-                ui.set_min_height(180.0);
-                ui.horizontal(|ui| {
-                    kicker(ui, "КАТЕГОРИИ НАСТРОЕК");
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            egui::RichText::new(format!("{} В КАТАЛОГЕ", self.catalog.len()))
-                                .size(crate::visual::t::KICKER)
-                                .strong()
-                                .color(crate::visual::Palette::BLUE),
-                        );
-                    });
-                });
+            crate::visual::card_accent().show(&mut columns[0], |ui| {
+                ui.set_min_height(190.0);
+                kicker(ui, "БЫСТРЫЙ СТАРТ");
                 ui.add_space(10.0);
-                for (title, subtitle, category) in [
-                    ("Игры", "Игровой режим и Game DVR", "GAMING"),
-                    ("Устройства ввода", "Параметры мыши и ввода", "INPUT"),
-                    (
-                        "Интерфейс Windows",
-                        "Отклик и визуальные эффекты",
-                        "WINDOWS",
-                    ),
-                ] {
-                    ui.horizontal(|ui| {
-                        ui.painter().circle_filled(
-                            ui.cursor().left_center() + egui::vec2(5.0, 0.0),
-                            3.0,
-                            crate::visual::Palette::BLUE,
-                        );
-                        ui.add_space(8.0);
-                        ui.vertical(|ui| {
-                            ui.label(
-                                egui::RichText::new(title)
-                                    .size(11.0)
-                                    .strong()
-                                    .color(crate::visual::Palette::TEXT),
-                            );
-                            ui.label(
-                                egui::RichText::new(subtitle)
-                                    .size(crate::visual::t::CAPTION)
-                                    .color(crate::visual::Palette::MUTED),
-                            );
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(
-                                egui::RichText::new(category)
-                                    .size(crate::visual::t::KICKER)
-                                    .color(crate::visual::Palette::MUTED),
-                            );
-                        });
-                    });
-                    ui.add_space(9.0);
-                }
-                if ui
-                    .button(
-                        egui::RichText::new("Все настройки  →")
-                            .size(crate::visual::t::BODY)
-                            .strong()
-                            .color(crate::visual::Palette::BLUE),
-                    )
-                    .clicked()
-                {
-                    self.navigate(Page::Tweaks);
-                }
-            });
-            crate::visual::card().show(&mut columns[1], |ui| {
-                ui.set_min_height(188.0);
-                kicker(ui, "СИСТЕМА И ПРОИЗВОДИТЕЛЬНОСТЬ");
-                ui.add_space(13.0);
+                ui.label(egui::RichText::new("Настройте Windows под свои задачи").size(23.0).strong().color(crate::visual::Palette::TEXT));
+                ui.add_space(5.0);
+                ui.label(egui::RichText::new("Изучайте отдельные параметры, смотрите их назначение и применяйте только необходимые изменения.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
+                ui.add_space(14.0);
                 ui.horizontal(|ui| {
-                    for (label, value) in [
-                        ("ПРОЦЕССОР", self.monitor.cpu_label()),
-                        ("ПАМЯТЬ", self.monitor.memory_label()),
-                        ("ПОТОКИ", self.monitor.logical_cores().to_string()),
-                    ] {
-                        ui.vertical(|ui| {
-                            ui.label(
-                                egui::RichText::new(label)
-                                    .size(crate::visual::t::KICKER)
-                                    .color(crate::visual::Palette::MUTED),
-                            );
-                            ui.label(
-                                egui::RichText::new(value)
-                                    .size(13.0)
-                                    .strong()
-                                    .color(crate::visual::Palette::TEXT),
-                            );
-                        });
-                        ui.add_space(9.0);
-                        ui.separator();
-                        ui.add_space(9.0);
+                    if crate::visual::button_primary(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
+                        self.selected_category = None;
+                        self.navigate(Page::Tweaks);
+                    }
+                    if crate::visual::button_ghost(ui, "ЖУРНАЛ").clicked() {
+                        self.navigate(Page::History);
                     }
                 });
-                ui.add_space(8.0);
-                ui.label(
-                    egui::RichText::new(self.monitor.os_label())
-                        .size(crate::visual::t::CAPTION)
-                        .color(crate::visual::Palette::MUTED),
-                );
+                ui.add_space(9.0);
                 ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new("CPU")
-                            .size(crate::visual::t::KICKER)
-                            .strong()
-                            .color(crate::visual::Palette::CYAN),
-                    );
-                    ui.label(
-                        egui::RichText::new("RAM")
-                            .size(crate::visual::t::KICKER)
-                            .strong()
-                            .color(crate::visual::Palette::BLUE),
-                    );
-                    ui.label(
-                        egui::RichText::new("· история за последнюю минуту")
-                            .size(crate::visual::t::KICKER)
-                            .color(crate::visual::Palette::MUTED),
-                    );
+                    crate::visual::status_pill(ui, &format!("{} НАСТРОЕК", self.catalog.len()), crate::visual::Palette::BLUE);
+                    let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
+                    crate::visual::status_pill(ui, &format!("{backups} BACKUP"), crate::visual::Palette::SUCCESS);
                 });
-                crate::visual::HertzRender::sparkline(ui, &self.monitor.history(), 58.0);
+            });
+            crate::visual::card().show(&mut columns[1], |ui| {
+                ui.set_min_height(190.0);
+                ui.horizontal(|ui| {
+                    kicker(ui, "МОНИТОРИНГ В РЕАЛЬНОМ ВРЕМЕНИ");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(egui::RichText::new("LIVE").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::SUCCESS));
+                    });
+                });
+                ui.add_space(12.0);
+                ui.columns(2, |metrics| {
+                    crate::visual::metric(&mut metrics[0], "ЗАГРУЗКА CPU", &self.monitor.cpu_label(), Some("Текущая нагрузка"));
+                    crate::visual::metric(&mut metrics[1], "ОПЕРАТИВНАЯ ПАМЯТЬ", &self.monitor.memory_label(), Some("Использовано / доступно"));
+                });
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("CPU").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::CYAN));
+                    crate::visual::HertzRender::meter(ui, self.monitor.cpu_fraction(), crate::visual::Palette::CYAN, 9.0);
+                    ui.label(egui::RichText::new(self.monitor.cpu_label()).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                });
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("RAM").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::BLUE));
+                    crate::visual::HertzRender::meter(ui, self.monitor.memory_fraction(), crate::visual::Palette::BLUE, 9.0);
+                    ui.label(egui::RichText::new(self.monitor.memory_label()).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                });
+                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::SUBTLE));
             });
         });
-        ui.add_space(13.0);
+
+        ui.add_space(12.0);
+        ui.columns(3, |columns| {
+            crate::visual::card().show(&mut columns[0], |ui| {
+                ui.set_min_height(145.0);
+                kicker(ui, "КАТАЛОГ НАСТРОЕК");
+                ui.add_space(8.0);
+                ui.label(egui::RichText::new(format!("{} параметров", self.catalog.len())).size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new("Игры, ввод, сеть, Windows, система и приватность.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                ui.add_space(8.0);
+                if crate::visual::button_ghost(ui, "ВСЕ КАТЕГОРИИ  →").clicked() {
+                    self.selected_category = None;
+                    self.navigate(Page::Tweaks);
+                }
+            });
+            crate::visual::card().show(&mut columns[1], |ui| {
+                ui.set_min_height(145.0);
+                kicker(ui, "ПРИМЕНЁННЫЕ ИЗМЕНЕНИЯ");
+                let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
+                let applied = self.tweak_status.values().filter(|(_, applied)| *applied).count();
+                ui.add_space(8.0);
+                ui.label(egui::RichText::new(format!("{applied} применено")).size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::SUCCESS));
+                ui.label(egui::RichText::new(format!("{backups} резервных копий доступно для отката")).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                ui.add_space(8.0);
+                if crate::visual::button_ghost(ui, "ПЕРЕЙТИ К НАСТРОЙКАМ  →").clicked() {
+                    self.navigate(Page::Tweaks);
+                }
+            });
+            crate::visual::card().show(&mut columns[2], |ui| {
+                ui.set_min_height(145.0);
+                kicker(ui, "ОПЕРАЦИОННАЯ СИСТЕМА");
+                ui.add_space(8.0);
+                ui.label(egui::RichText::new(self.monitor.os_label()).size(crate::visual::t::BODY).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                ui.add_space(8.0);
+                if crate::visual::button_ghost(ui, "НАСТРОЙКИ ПРИЛОЖЕНИЯ  →").clicked() {
+                    self.navigate(Page::Settings);
+                }
+            });
+        });
+
+        ui.add_space(12.0);
+        ui.columns(2, |columns| {
+            crate::visual::card().show(&mut columns[0], |ui| {
+                kicker(ui, "БЫСТРЫЙ ДОСТУП К КАТЕГОРИЯМ");
+                ui.add_space(8.0);
+                for (title, description, category, color) in [
+                    ("Игровая производительность", "Game Mode, Game DVR и игровые параметры", Category::Gaming, crate::visual::Palette::BLUE),
+                    ("Устройства ввода", "Мышь, клавиатура и обработка ввода", Category::Input, crate::visual::Palette::CYAN),
+                    ("Сеть и соединения", "TCP/IP, DNS и сетевые параметры", Category::Network, crate::visual::Palette::SUCCESS),
+                ] {
+                    let count = self.catalog.iter().filter(|t| t.category == category).count();
+                    let response = ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.label(egui::RichText::new(title).size(crate::visual::t::BODY).strong().color(crate::visual::Palette::TEXT));
+                            ui.label(egui::RichText::new(description).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(egui::RichText::new(count.to_string()).size(crate::visual::t::BODY).strong().color(color));
+                        });
+                    }).response;
+                    if response.interact(egui::Sense::click()).clicked() {
+                        self.selected_category = Some(category);
+                        self.navigate(Page::Tweaks);
+                    }
+                    ui.add_space(7.0);
+                }
+            });
+            crate::visual::card().show(&mut columns[1], |ui| {
+                ui.horizontal(|ui| {
+                    kicker(ui, "АКТИВНОСТЬ СИСТЕМЫ");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(egui::RichText::new("ПОСЛЕДНЯЯ МИНУТА").size(crate::visual::t::KICKER).color(crate::visual::Palette::SUBTLE));
+                    });
+                });
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("CPU").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::CYAN));
+                    ui.label(egui::RichText::new("RAM").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::BLUE));
+                    ui.label(egui::RichText::new("· загрузка ресурсов").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                });
+                crate::visual::HertzRender::sparkline(ui, &self.monitor.history(), 112.0);
+            });
+        });
+
+        ui.add_space(12.0);
         egui::Frame::new()
             .fill(crate::visual::Palette::SURFACE_RAISED)
-            .corner_radius(egui::CornerRadius::same(5))
-            .inner_margin(egui::Margin::symmetric(12, 8))
+            .stroke(egui::Stroke::new(1.0, crate::visual::Palette::BORDER))
+            .corner_radius(egui::CornerRadius::same(9))
+            .inner_margin(egui::Margin::symmetric(13, 9))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new("●")
-                            .size(crate::visual::t::KICKER)
-                            .color(crate::visual::Palette::BLUE),
-                    );
-                    ui.label(
-                        egui::RichText::new(&self.notice)
-                            .size(crate::visual::t::CAPTION)
-                            .color(crate::visual::Palette::MUTED),
-                    );
+                    ui.label(egui::RichText::new("●").size(crate::visual::t::KICKER).color(crate::visual::Palette::BLUE));
+                    ui.label(egui::RichText::new(&self.notice).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(egui::RichText::new(format!("HERTZTUNE v{}", env!("CARGO_PKG_VERSION"))).size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::SUBTLE));
+                    });
                 });
             });
     }
