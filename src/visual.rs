@@ -71,7 +71,14 @@ impl HertzRender {
             );
             ui.painter().rect_filled(underline, 2.0, Palette::BLUE);
         }
-        response.clicked()
+        let tooltip = match title {
+            "Обзор" => "Сводка системы, загрузка CPU/RAM и быстрый доступ к разделам.",
+            "Оптимизация" => "Каталог параметров Windows. Здесь можно изучить твик, увидеть его область действия и применить или откатить изменение.",
+            "Журнал" => "История операций HertzTune и сведения о выполненных изменениях.",
+            "Настройки" => "Параметры приложения и обновления HertzTune.",
+            _ => "Открыть раздел HertzTune.",
+        };
+        response.on_hover_text(tooltip).clicked()
     }
 
     pub fn filter_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> bool {
