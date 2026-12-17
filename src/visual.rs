@@ -24,12 +24,12 @@ impl Palette {
 }
 
 pub mod t {
-    pub const KICKER: f32 = 10.0;
-    pub const CAPTION: f32 = 11.0;
-    pub const BODY: f32 = 13.0;
-    pub const LABEL: f32 = 12.0;
-    pub const TITLE: f32 = 21.0;
-    pub const H1: f32 = 29.0;
+    pub const KICKER: f32 = 11.0;
+    pub const CAPTION: f32 = 12.0;
+    pub const BODY: f32 = 14.0;
+    pub const LABEL: f32 = 13.0;
+    pub const TITLE: f32 = 23.0;
+    pub const H1: f32 = 32.0;
 }
 
 impl HertzRender {
@@ -84,7 +84,7 @@ impl HertzRender {
     pub fn filter_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> bool {
         let font = egui::FontId::proportional(t::LABEL);
         let galley = ui.painter().layout_no_wrap(label.to_owned(), font.clone(), Palette::TEXT);
-        let size = egui::vec2(galley.size().x + 30.0, 36.0);
+        let size = egui::vec2(galley.size().x + 32.0, 40.0);
         let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
         let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
         let fill = if selected {
@@ -252,16 +252,16 @@ pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
-        .corner_radius(egui::CornerRadius::same(13))
-        .inner_margin(egui::Margin::same(18))
+        .corner_radius(egui::CornerRadius::same(15))
+        .inner_margin(egui::Margin::same(16))
 }
 
 pub fn card_accent() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT))
-        .corner_radius(egui::CornerRadius::same(13))
-        .inner_margin(egui::Margin::same(19))
+        .corner_radius(egui::CornerRadius::same(15))
+        .inner_margin(egui::Margin::same(18))
 }
 
 pub fn eyebrow(ui: &mut egui::Ui, text: &str) {
