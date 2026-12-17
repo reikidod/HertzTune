@@ -483,13 +483,19 @@ impl HertzTuneApp {
                                             .strong()
                                             .color(crate::visual::Palette::BLUE),
                                         );
+                                        let risk_color = match tweak.risk {
+                                            crate::model::Risk::Low => crate::visual::Palette::SUCCESS,
+                                            crate::model::Risk::Moderate => crate::visual::Palette::WARNING,
+                                            crate::model::Risk::Experimental => crate::visual::Palette::WARNING,
+                                            crate::model::Risk::High => crate::visual::Palette::DANGER,
+                                        };
                                         ui.label(
                                             egui::RichText::new(format!(
                                                 "РИСК: {}",
                                                 tweak.risk.label().to_uppercase()
                                             ))
                                             .size(crate::visual::t::KICKER)
-                                            .color(crate::visual::Palette::MUTED),
+                                            .color(risk_color),
                                         )
                                         .on_hover_text(format!(
                                             "{}. {}",
