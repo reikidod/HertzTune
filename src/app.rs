@@ -21,6 +21,7 @@ pub struct HertzTuneApp {
     tweak_status: std::collections::HashMap<&'static str, (bool, bool)>,
     status_refreshed_at: std::time::Instant,
     selected_category: Option<Category>,
+    tweak_search: String,
     notice: String,
     confirm_id: Option<String>,
     risk_acknowledged: bool,
@@ -78,6 +79,7 @@ impl HertzTuneApp {
             tweak_status: std::collections::HashMap::new(),
             status_refreshed_at: std::time::Instant::now(),
             selected_category: None,
+            tweak_search: String::new(),
             notice: "Готов к работе. Сначала изучите описание каждого параметра.".into(),
             confirm_id: None,
             risk_acknowledged: config.risk_acknowledged,
@@ -361,11 +363,34 @@ impl HertzTuneApp {
             ui,
             "02 / TUNING CATALOG",
             "Оптимизация Windows",
-            "Каталог параметров Windows с проверкой состояния и точечным откатом.",
+            "Изучайте назначение параметров, оценивайте ограничения и управляйте изменениями.",
         );
-        ui.add_space(14.0);
+        ui.add_space(12.0);
 
         crate::visual::card().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new("КАТАЛОГ НАСТРОЕК")
+                        .size(crate::visual::t::KICKER)
+                        .strong()
+                        .color(crate::visual::Palette::BLUE),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        egui::RichText::new(format!("{} ПАРАМЕТРОВ", self.catalog.len()))
+                            .size(crate::visual::t::KICKER)
+                            .color(crate::visual::Palette::MUTED),
+                    );
+                });
+            });
+            ui.add_space(8.0);
+            ui.add_sized(
+                [ui.available_width(), 38.0],
+                egui::TextEdit::singleline(&mut self.tweak_search)
+                    .hint_text("Поиск по названию, описанию или назначению…")
+                    .margin(egui::vec2(11.0, 8.0)),
+            );
+            ui.add_space(9.0);
             ui.horizontal_wrapped(|ui| {
                 let filters = [
                     (None, "ВСЕ"),
@@ -386,174 +411,165 @@ impl HertzTuneApp {
                 }
             });
         });
-        ui.add_space(10.0);
 
+        let query = self.tweak_search.trim().to_lowercase();
         let list: Vec<Tweak> = self
             .catalog
             .iter()
             .filter(|t| {
-                self.selected_category
-                    .map(|c| c == t.category)
-                    .unwrap_or(true)
+                self.selected_category.map(|c| c == t.category).unwrap_or(true)
+                    && (query.is_empty()
+                        || t.name.to_lowercase().contains(&query)
+                        || t.description.to_lowercase().contains(&query)
+                        || t.details.to_lowercase().contains(&query)
+                        || t.id.to_lowercase().contains(&query))
             })
             .cloned()
             .collect();
 
-        egui::Frame::new()
-            .fill(crate::visual::Palette::SURFACE_RAISED)
-            .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
-            .corner_radius(egui::CornerRadius::same(5))
-            .inner_margin(egui::Margin::symmetric(12, 9))
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new("ПАРАМЕТР")
-                            .size(crate::visual::t::KICKER)
-                            .strong()
-                            .color(crate::visual::Palette::MUTED),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            egui::RichText::new(format!("{} ПОЗИЦИЙ", list.len()))
-                                .size(crate::visual::t::KICKER)
-                                .strong()
-                                .color(crate::visual::Palette::BLUE),
-                        );
-                    });
-                });
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new("ПАРАМЕТРЫ")
+                    .size(crate::visual::t::KICKER)
+                    .strong()
+                    .color(crate::visual::Palette::MUTED),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    egui::RichText::new(format!("ПОКАЗАНО {} ИЗ {}", list.len(), self.catalog.len()))
+                        .size(crate::visual::t::KICKER)
+                        .strong()
+                        .color(crate::visual::Palette::BLUE),
+                );
             });
-        ui.add_space(3.0);
+        });
+        ui.add_space(7.0);
 
         egui::ScrollArea::vertical()
+            .id_salt("tweak_catalog_scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                for (index, tweak) in list.iter().enumerate() {
-                    let (has_backup, is_applied) = self
-                        .tweak_status
-                        .get(tweak.id)
-                        .copied()
-                        .unwrap_or((false, false));
-                    let row_fill = if index % 2 == 0 {
-                        crate::visual::Palette::SURFACE
-                    } else {
-                        crate::visual::Palette::CANVAS
-                    };
-                    egui::Frame::new()
-                        .fill(row_fill)
-                        .stroke(egui::Stroke::new(0.5_f32, crate::visual::Palette::BORDER))
-                        .inner_margin(egui::Margin::symmetric(12, 10))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.allocate_ui_with_layout(
-                                    egui::vec2((ui.available_width() * 0.52).max(190.0), 64.0),
-                                    egui::Layout::top_down(egui::Align::Min),
-                                    |ui| {
-                                        let tooltip = format!(
-                                            "{}\n\nРаздел реестра: {}\\{}\nПараметр: {} = {} ({:?})\nДоказательность: {}\n{}\n{}",
-                                            tweak.details,
-                                            tweak.hive.label(),
-                                            tweak.key_path,
-                                            tweak.value_name,
-                                            tweak.enabled_data,
-                                            tweak.value_type,
-                                            tweak.evidence.label(),
-                                            tweak.evidence_note,
-                                            tweak.warning.unwrap_or("Дополнительные ограничения не указаны."),
-                                        );
-                                        ui.label(
-                                            egui::RichText::new(tweak.name)
-                                                .size(crate::visual::t::LABEL)
-                                                .strong()
-                                                .color(crate::visual::Palette::TEXT),
-                                        )
-                                        .on_hover_text(tooltip.clone());
-                                        ui.label(
-                                            egui::RichText::new(tweak.description)
-                                                .size(crate::visual::t::CAPTION)
-                                                .color(crate::visual::Palette::MUTED),
-                                        )
-                                        .on_hover_text("Наведите на название или значок ⓘ, чтобы увидеть путь реестра, эффект и ограничения.");
-                                        ui.horizontal(|ui| {
-                                            ui.label(
-                                                egui::RichText::new("ⓘ")
-                                                    .size(crate::visual::t::CAPTION)
-                                                    .color(crate::visual::Palette::BLUE),
-                                            )
-                                            .on_hover_text(tooltip);
-                                            if tweak.requires_reboot {
-                                                ui.label(
-                                                    egui::RichText::new("ТРЕБУЕТ ПЕРЕЗАГРУЗКИ")
-                                                        .size(9.0)
-                                                        .color(crate::visual::Palette::WARNING),
-                                                );
-                                            }
-                                        });
-                                    },
-                                );
-                                ui.separator();
-                                ui.allocate_ui_with_layout(
-                                    egui::vec2(88.0, 64.0),
-                                    egui::Layout::top_down(egui::Align::Min),
-                                    |ui| {
-                                        ui.label(
-                                            egui::RichText::new(
-                                                tweak.category.label().to_uppercase(),
-                                            )
-                                            .size(crate::visual::t::KICKER)
+                if list.is_empty() {
+                    crate::visual::card().show(ui, |ui| {
+                        ui.vertical_centered(|ui| {
+                            ui.add_space(24.0);
+                            ui.label(
+                                egui::RichText::new("Ничего не найдено")
+                                    .size(crate::visual::t::TITLE)
+                                    .strong()
+                                    .color(crate::visual::Palette::TEXT),
+                            );
+                            ui.label(
+                                egui::RichText::new("Измените поисковый запрос или выберите другую категорию.")
+                                    .size(crate::visual::t::BODY)
+                                    .color(crate::visual::Palette::MUTED),
+                            );
+                            ui.add_space(20.0);
+                        });
+                    });
+                } else {
+                    ui.columns(2, |columns| {
+                        for (index, tweak) in list.iter().enumerate() {
+                            let column = &mut columns[index % 2];
+                            let (has_backup, is_applied) = self
+                                .tweak_status
+                                .get(tweak.id)
+                                .copied()
+                                .unwrap_or((false, false));
+                            let risk_color = match tweak.risk {
+                                crate::model::Risk::Low => crate::visual::Palette::SUCCESS,
+                                crate::model::Risk::Moderate => crate::visual::Palette::WARNING,
+                                crate::model::Risk::Experimental => crate::visual::Palette::WARNING,
+                                crate::model::Risk::High => crate::visual::Palette::DANGER,
+                            };
+                            let (status, status_color, status_detail) = if is_applied {
+                                ("ПРИМЕНЕНО", crate::visual::Palette::SUCCESS, "Резервная копия сохранена")
+                            } else if has_backup {
+                                ("ЕСТЬ BACKUP", crate::visual::Palette::WARNING, "Доступен точечный откат")
+                            } else {
+                                ("НЕ ПРИМЕНЕНО", crate::visual::Palette::MUTED, "Система не изменена")
+                            };
+                            let tooltip = format!(
+                                "{}\n\nРаздел реестра: {}\\{}\nПараметр: {} = {} ({:?})\nДоказательность: {}\n{}\n{}",
+                                tweak.details,
+                                tweak.hive.label(),
+                                tweak.key_path,
+                                tweak.value_name,
+                                tweak.enabled_data,
+                                tweak.value_type,
+                                tweak.evidence.label(),
+                                tweak.evidence_note,
+                                tweak.warning.unwrap_or("Дополнительные ограничения не указаны."),
+                            );
+
+                            crate::visual::card().show(column, |ui| {
+                                ui.set_min_height(196.0);
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        egui::RichText::new(tweak.name)
+                                            .size(crate::visual::t::BODY + 1.0)
                                             .strong()
-                                            .color(crate::visual::Palette::BLUE),
-                                        );
-                                        let risk_color = match tweak.risk {
-                                            crate::model::Risk::Low => crate::visual::Palette::SUCCESS,
-                                            crate::model::Risk::Moderate => crate::visual::Palette::WARNING,
-                                            crate::model::Risk::Experimental => crate::visual::Palette::WARNING,
-                                            crate::model::Risk::High => crate::visual::Palette::DANGER,
-                                        };
-                                        ui.label(
-                                            egui::RichText::new(format!(
-                                                "РИСК: {}",
-                                                tweak.risk.label().to_uppercase()
-                                            ))
-                                            .size(crate::visual::t::KICKER)
-                                            .color(risk_color),
-                                        )
-                                        .on_hover_text(format!(
-                                            "{}. {}",
-                                            tweak.evidence.label(),
-                                            tweak.evidence_note
-                                        ));
-                                    },
+                                            .color(crate::visual::Palette::TEXT),
+                                    )
+                                    .on_hover_text(tooltip.clone());
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        crate::visual::status_pill(ui, status, status_color);
+                                    });
+                                });
+                                ui.add_space(5.0);
+                                ui.label(
+                                    egui::RichText::new(tweak.description)
+                                        .size(crate::visual::t::CAPTION + 1.0)
+                                        .color(crate::visual::Palette::MUTED),
                                 );
+                                ui.add_space(9.0);
+                                ui.horizontal_wrapped(|ui| {
+                                    crate::visual::status_pill(
+                                        ui,
+                                        &tweak.category.label().to_uppercase(),
+                                        crate::visual::Palette::BLUE,
+                                    );
+                                    crate::visual::status_pill(
+                                        ui,
+                                        &format!("РИСК: {}", tweak.risk.label().to_uppercase()),
+                                        risk_color,
+                                    );
+                                    if tweak.requires_reboot {
+                                        crate::visual::status_pill(
+                                            ui,
+                                            "НУЖНА ПЕРЕЗАГРУЗКА",
+                                            crate::visual::Palette::WARNING,
+                                        );
+                                    }
+                                });
+                                ui.add_space(7.0);
+                                ui.label(
+                                    egui::RichText::new(format!(
+                                        "{} · {}",
+                                        tweak.evidence.label(),
+                                        status_detail
+                                    ))
+                                    .size(crate::visual::t::KICKER)
+                                    .color(crate::visual::Palette::SUBTLE),
+                                );
+                                if let Some(warning) = tweak.warning {
+                                    ui.label(
+                                        egui::RichText::new(warning)
+                                            .size(crate::visual::t::KICKER)
+                                            .color(crate::visual::Palette::WARNING),
+                                    );
+                                }
+                                ui.add_space(8.0);
                                 ui.separator();
-                                ui.allocate_ui_with_layout(
-                                    egui::vec2(105.0, 64.0),
-                                    egui::Layout::top_down(egui::Align::Min),
-                                    |ui| {
-                                        let (status, color) = if is_applied {
-                                            ("ПРИМЕНЕНО", crate::visual::Palette::SUCCESS)
-                                        } else if has_backup {
-                                            (
-                                                "ТРЕБУЕТ ОТКАТА",
-                                                crate::visual::Palette::WARNING,
-                                            )
-                                        } else {
-                                            ("НЕ ПРИМЕНЕНО", crate::visual::Palette::MUTED)
-                                        };
-                                        crate::visual::status_pill(ui, status, color);
-                                        ui.label(
-                                            egui::RichText::new(if has_backup {
-                                                "Backup сохранён"
-                                            } else {
-                                                "Без изменений"
-                                            })
-                                            .size(crate::visual::t::KICKER)
-                                            .color(crate::visual::Palette::MUTED),
-                                        );
-                                    },
-                                );
-                                ui.with_layout(
-                                    egui::Layout::right_to_left(egui::Align::Center),
-                                    |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("ⓘ Подробнее")
+                                            .size(crate::visual::t::CAPTION)
+                                            .color(crate::visual::Palette::BLUE),
+                                    )
+                                    .on_hover_text(tooltip);
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         if ui
                                             .add_enabled(has_backup, egui::Button::new("ОТКАТ"))
                                             .clicked()
@@ -572,11 +588,12 @@ impl HertzTuneApp {
                                         {
                                             self.confirm_id = Some(format!("apply:{}", tweak.id));
                                         }
-                                    },
-                                );
+                                    });
+                                });
                             });
-                        });
-                    ui.add_space(2.0);
+                            column.add_space(9.0);
+                        }
+                    });
                 }
             });
     }
