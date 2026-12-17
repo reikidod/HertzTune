@@ -129,7 +129,7 @@ impl RamManager {
             .retain(|process_id, _| live_pids.contains(process_id));
         self.close_requested
             .retain(|process_id| live_pids.contains(process_id));
-        snapshots.sort_by(|left, right| right.memory_mb.cmp(&left.memory_mb));
+        snapshots.sort_by_key(|snapshot| std::cmp::Reverse(snapshot.memory_mb));
         self.processes = snapshots;
         self.last_refresh = now;
     }
