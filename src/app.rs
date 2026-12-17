@@ -918,6 +918,7 @@ impl eframe::App for HertzTuneApp {
                         .inner_margin(egui::Margin::symmetric(20, 12)),
                 )
                 .show(ctx, |ui| {
+                    ui.set_opacity(transition.clamp(0.0, 1.0));
                     egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
