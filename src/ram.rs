@@ -13,6 +13,7 @@ pub struct ProcessSnapshot {
     pub cpu_usage: f32,
     pub idle_seconds: u64,
     pub close_requested: bool,
+    pub is_foreground: bool,
     pub protected: bool,
 }
 
@@ -121,6 +122,7 @@ impl RamManager {
                 cpu_usage: process.cpu_usage(),
                 idle_seconds,
                 close_requested: self.close_requested.contains(&process_id),
+                is_foreground,
                 protected: system_protected,
             });
         }
@@ -214,6 +216,33 @@ impl RamManager {
         }
     }
 
+    pub fn terminate_now(&mut self, process_id: u32) -> Result<(), String> {
+        if !self.config.force_terminate_enabled {
+            return Err("Ручное принудительное завершение выключено в настройках помощника ОЗУ".into());
+        }
+
+        let process = self
+            .processes
+            .iter()
+            .find(|process| process.pid == process_id)
+            .ok_or_else(|| "Приложение уже завершилось. Обновите список процессов.".to_string())?;
+        if process.protected {
+            return Err("Этот системный процесс защищён от завершения".into());
+        }
+        if process.is_foreground || platform::foreground_pid() == Some(process_id) {
+            return Err("Нельзя принудительно завершить приложение, которое сейчас находится в фокусе".into());
+        }
+
+        let process_name = process.name.clone();
+        platform::terminate_process(process_id, &process_name)?;
+        self.close_requested.remove(&process_id);
+        self.last_action = format!(
+            "{} (PID {}): пользователь подтвердил принудительное завершение.",
+            process_name, process_id
+        );
+        Ok(())
+    }
+
     pub fn request_close_now(&mut self, process_id: u32) -> Result<(), String> {
         let process = self
             .processes
@@ -283,14 +312,26 @@ fn is_protected_process(name: &str) -> bool {
             | "spoolsv.exe"
             | "searchhost.exe"
             | "textinputhost.exe"
+            | "trustedinstaller.exe"
+            | "searchindexer.exe"
+            | "securityhealthhost.exe"
+            | "mssense.exe"
+            | "nissrv.exe"
+            | "wudfhost.exe"
     )
 }
 
 #[cfg(windows)]
 mod platform {
-    use std::collections::HashSet;
+    use std::{
+        collections::HashSet,
+        ffi::OsString,
+        os::windows::ffi::OsStringExt,
+        path::Path,
+    };
     use windows_sys::Win32::{
-        Foundation::{BOOL, HWND, LPARAM},
+        Foundation::{BOOL, HWND, LPARAM, CloseHandle},
+        System::Threading::{OpenProcess, QueryFullProcessImageNameW, TerminateProcess},
         UI::WindowsAndMessaging::{
             EnumWindows, GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible,
             PostMessageW, WM_CLOSE,
@@ -364,6 +405,52 @@ mod platform {
         (process_id != 0).then_some(process_id)
     }
 
+    pub fn terminate_process(process_id: u32, expected_name: &str) -> Result<(), String> {
+        if foreground_pid() == Some(process_id) {
+            return Err("Приложение стало активным — завершение отменено".into());
+        }
+
+        // PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION.
+        let handle = unsafe { OpenProcess(0x0001 | 0x1000, 0, process_id) };
+        if handle.is_null() {
+            return Err("Windows отказала в доступе к процессу. Проверьте права администратора и повторите сканирование.".into());
+        }
+
+        let result = (|| {
+            let mut image_path = [0_u16; 32_768];
+            let mut length = image_path.len() as u32;
+            // SAFETY: handle is an open process handle; the buffer and length pointer are valid.
+            if unsafe { QueryFullProcessImageNameW(handle, 0, image_path.as_mut_ptr(), &mut length) } == 0 {
+                return Err("Не удалось подтвердить исполняемый файл процесса".into());
+            }
+            let image_path = OsString::from_wide(&image_path[..length as usize]);
+            let actual_name = Path::new(&image_path)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default();
+            if !actual_name.eq_ignore_ascii_case(expected_name) {
+                return Err("PID уже принадлежит другому приложению. Обновите список процессов.".into());
+            }
+            if super::is_protected_process(actual_name) {
+                return Err("Windows защищает этот системный процесс".into());
+            }
+
+            if foreground_pid() == Some(process_id) {
+                return Err("Приложение стало активным — завершение отменено".into());
+            }
+
+            // SAFETY: handle was opened with PROCESS_TERMINATE after verifying its image name.
+            if unsafe { TerminateProcess(handle, 1) } == 0 {
+                return Err("Windows не разрешила завершить процесс".into());
+            }
+            Ok(())
+        })();
+
+        // SAFETY: handle was returned by OpenProcess and is closed exactly once.
+        unsafe { CloseHandle(handle) };
+        result
+    }
+
     pub fn request_close_windows(process_id: u32) -> Result<usize, String> {
         let mut state = CloseWindowList {
             process_id,
@@ -407,6 +494,10 @@ mod platform {
 
     pub fn request_close_windows(_: u32) -> Result<usize, String> {
         Err("Помощник ОЗУ доступен только в Windows".into())
+    }
+
+    pub fn terminate_process(_: u32, _: &str) -> Result<(), String> {
+        Err("Принудительное завершение доступно только в Windows".into())
     }
 }
 

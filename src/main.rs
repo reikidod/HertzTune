@@ -3,6 +3,7 @@
 mod app;
 mod engine;
 mod model;
+mod maintenance;
 mod monitor;
 mod persistence;
 mod ram;

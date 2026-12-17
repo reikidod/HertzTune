@@ -40,7 +40,7 @@ impl HertzRender {
 
     pub fn top_tab_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
         let (rect, response) =
-            ui.allocate_exact_size(egui::vec2(138.0, 42.0), egui::Sense::click());
+            ui.allocate_exact_size(egui::vec2(142.0, 42.0), egui::Sense::click());
         let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.14);
         let fill = if selected {
             Palette::BLUE_SOFT
@@ -87,7 +87,8 @@ impl HertzRender {
         let tooltip = match title {
             "Обзор" => "Сводка системы, загрузка CPU/RAM и быстрый доступ к разделам.",
             "Оптимизация" => "Каталог параметров Windows. Изучайте назначение твиков, применяйте их и выполняйте откат.",
-            "ОЗУ" => "Мониторинг памяти и настройка списка приложений, которые разрешено мягко закрывать.",
+            "ОЗУ" => "Мониторинг памяти, мягкое закрытие и ручное завершение выбранных приложений.",
+            "Обслуживание" => "Очистка временных файлов, управление автозагрузкой и точка восстановления Windows.",
             "Журнал" => "История операций HertzTune и сведения о выполненных изменениях.",
             "Настройки" => "Параметры приложения и обновления HertzTune.",
             _ => "Открыть раздел HertzTune.",
@@ -341,6 +342,11 @@ fn draw_nav_icon(
             line(center, center + vec2(0.0, -4.0));
             line(center, center + vec2(4.0, 2.0));
             line(center + vec2(-9.0, -5.0), center + vec2(-9.0, -1.0));
+        }
+        "wrench" => {
+            line(center + vec2(-6.0, 6.0), center + vec2(4.0, -4.0));
+            painter.circle_stroke(center + vec2(5.5, -5.5), 4.0, stroke);
+            painter.circle_filled(center + vec2(-6.0, 6.0), 2.0, color);
         }
         "settings" => {
             painter.circle_stroke(center, 6.5, stroke);

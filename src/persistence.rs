@@ -142,6 +142,7 @@ pub fn save_config(config: &AppConfig) -> Result<(), StoreError> {
 #[serde(default)]
 pub struct RamConfig {
     pub auto_close_enabled: bool,
+    pub force_terminate_enabled: bool,
     pub idle_minutes: u32,
     pub min_memory_mb: u32,
     pub memory_pressure_percent: u32,
@@ -153,6 +154,7 @@ impl Default for RamConfig {
     fn default() -> Self {
         Self {
             auto_close_enabled: false,
+            force_terminate_enabled: false,
             idle_minutes: 30,
             min_memory_mb: 300,
             memory_pressure_percent: 85,

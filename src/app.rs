@@ -12,6 +12,7 @@ enum Page {
     Home,
     Tweaks,
     History,
+    Maintenance,
     Settings,
     Ram,
 }
@@ -30,6 +31,11 @@ pub struct HertzTuneApp {
     risk_checked: bool,
     monitor: SystemMonitor,
     ram: RamManager,
+    temp_cleaner: crate::maintenance::TempCleaner,
+    cleanup_preview: Option<crate::maintenance::CleanupReport>,
+    startup_entries: Vec<crate::maintenance::StartupEntry>,
+    startup_notice: String,
+    maintenance_notice: String,
     update_status: String,
     update_running: bool,
     update_receiver: std::sync::mpsc::Receiver<String>,
@@ -60,6 +66,34 @@ impl HertzTuneApp {
         match persistence::save_ram_config(self.ram.config()) {
             Ok(()) => self.notice = "Настройки помощника ОЗУ сохранены.".into(),
             Err(error) => self.notice = format!("Не удалось сохранить настройки ОЗУ: {error}"),
+        }
+    }
+
+    fn refresh_startup(&mut self) {
+        match crate::maintenance::scan_startup_items() {
+            Ok(entries) => {
+                self.startup_entries = entries;
+                self.startup_notice = format!(
+                    "Найдено записей автозагрузки: {}.",
+                    self.startup_entries.len()
+                );
+            }
+            Err(error) => {
+                self.startup_entries.clear();
+                self.startup_notice = error;
+            }
+        }
+    }
+
+    fn record_history(&mut self, action: &str, detail: &str) {
+        let entry = persistence::HistoryEntry {
+            action: action.into(),
+            tweak_id: "maintenance".into(),
+            detail: detail.into(),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+        };
+        if let Err(error) = persistence::append_history(&entry) {
+            self.notice = format!("Действие выполнено, но журнал не записан: {error}");
         }
     }
 
@@ -96,6 +130,11 @@ impl HertzTuneApp {
             risk_checked: false,
             monitor: SystemMonitor::new(),
             ram: RamManager::new(persistence::load_ram_config().unwrap_or_default()),
+            temp_cleaner: crate::maintenance::TempCleaner::new(),
+            cleanup_preview: None,
+            startup_entries: Vec::new(),
+            startup_notice: "Список автозагрузки ещё не загружен.".into(),
+            maintenance_notice: String::new(),
             update_status: "Ожидает проверки.".into(),
             update_running: false,
             update_receiver,
@@ -104,6 +143,7 @@ impl HertzTuneApp {
         };
         app.refresh_tweak_status();
         app.ram.refresh_now();
+        app.refresh_startup();
         app
     }
 
@@ -148,129 +188,163 @@ impl HertzTuneApp {
             ui.vertical(|ui| {
                 kicker(ui, "01 / SYSTEM OVERVIEW");
                 ui.add_space(4.0);
-                ui.heading(egui::RichText::new("Панель управления").size(30.0).strong().color(crate::visual::Palette::TEXT));
-                ui.label(egui::RichText::new("Состояние системы, настройки производительности и управление изменениями.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
+                ui.heading(
+                    egui::RichText::new("Панель управления")
+                        .size(30.0)
+                        .strong()
+                        .color(crate::visual::Palette::TEXT),
+                );
+                ui.label(
+                    egui::RichText::new("Ключевые показатели ПК и быстрый доступ к инструментам HertzTune.")
+                        .size(crate::visual::t::BODY)
+                        .color(crate::visual::Palette::MUTED),
+                );
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                crate::visual::status_pill(ui, "HERTZTUNE ONLINE", crate::visual::Palette::SUCCESS);
+                crate::visual::status_pill(
+                    ui,
+                    "HERTZTUNE ONLINE",
+                    crate::visual::Palette::SUCCESS,
+                );
             });
         });
 
         ui.add_space(18.0);
-        ui.columns(2, |columns| {
-            crate::visual::card_accent().show(&mut columns[0], |ui| {
-                ui.set_min_height(190.0);
-                kicker(ui, "БЫСТРЫЙ СТАРТ");
-                ui.add_space(10.0);
-                ui.label(egui::RichText::new("Настройте Windows под свои задачи").size(23.0).strong().color(crate::visual::Palette::TEXT));
-                ui.add_space(5.0);
-                ui.label(egui::RichText::new("Изучайте отдельные параметры, смотрите их назначение и применяйте только необходимые изменения.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
-                ui.add_space(14.0);
-                ui.horizontal(|ui| {
-                    if crate::visual::button_primary(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
-                        self.selected_category = None;
-                        self.navigate(Page::Tweaks);
-                    }
-                    if crate::visual::button_ghost(ui, "ЖУРНАЛ").clicked() {
-                        self.navigate(Page::History);
-                    }
-                    if crate::visual::button_ghost(ui, "ОПТИМИЗАЦИЯ ОЗУ").clicked() {
-                        self.navigate(Page::Ram);
-                    }
-                });
-                ui.add_space(9.0);
-                ui.horizontal(|ui| {
-                    crate::visual::status_pill(ui, &format!("{} НАСТРОЕК", self.catalog.len()), crate::visual::Palette::BLUE);
-                    let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
-                    crate::visual::status_pill(ui, &format!("{backups} BACKUP"), crate::visual::Palette::SUCCESS);
-                });
+        let width = ui.available_width();
+        if width >= 980.0 {
+            ui.horizontal(|ui| {
+                let row_width = ui.available_width();
+                let gap = ui.spacing().item_spacing.x;
+                let hero_width = (row_width * 0.58).clamp(460.0, row_width - 340.0 - gap);
+                let metrics_width = (row_width - hero_width - gap).max(320.0);
+                ui.allocate_ui_with_layout(
+                    egui::vec2(hero_width, 260.0),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| self.dashboard_hero(ui),
+                );
+                ui.allocate_ui_with_layout(
+                    egui::vec2(metrics_width, 260.0),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| self.dashboard_metrics(ui),
+                );
             });
-            crate::visual::card().show(&mut columns[1], |ui| {
-                ui.set_min_height(190.0);
-                ui.horizontal(|ui| {
-                    kicker(ui, "МОНИТОРИНГ В РЕАЛЬНОМ ВРЕМЕНИ");
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new("LIVE").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::SUCCESS));
-                    });
-                });
-                ui.add_space(12.0);
-                ui.columns(2, |metrics| {
-                    crate::visual::metric(&mut metrics[0], "ЗАГРУЗКА CPU", &self.monitor.cpu_label(), Some("Текущая нагрузка"));
-                    crate::visual::metric(&mut metrics[1], "ОПЕРАТИВНАЯ ПАМЯТЬ", &self.monitor.memory_label(), Some("Использовано / доступно"));
-                });
-                ui.add_space(12.0);
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("CPU").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::CYAN));
-                    crate::visual::HertzRender::meter(ui, self.monitor.cpu_fraction(), crate::visual::Palette::CYAN, 9.0);
-                    ui.label(egui::RichText::new(self.monitor.cpu_label()).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-                });
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("RAM").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::BLUE));
-                    crate::visual::HertzRender::meter(ui, self.monitor.memory_fraction(), crate::visual::Palette::BLUE, 9.0);
-                    ui.label(egui::RichText::new(self.monitor.memory_label()).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-                });
-                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::SUBTLE));
-            });
-        });
+        } else {
+            self.dashboard_hero(ui);
+            ui.add_space(12.0);
+            self.dashboard_metrics(ui);
+        }
 
-        ui.add_space(12.0);
+        ui.add_space(14.0);
         ui.columns(3, |columns| {
             crate::visual::card().show(&mut columns[0], |ui| {
-                ui.set_min_height(145.0);
-                kicker(ui, "КАТАЛОГ НАСТРОЕК");
+                ui.set_min_height(158.0);
+                kicker(ui, "КАТАЛОГ ОПТИМИЗАЦИИ");
                 ui.add_space(8.0);
-                ui.label(egui::RichText::new(format!("{} параметров", self.catalog.len())).size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::TEXT));
-                ui.label(egui::RichText::new("Игры, ввод, сеть, Windows, система и приватность.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-                ui.add_space(8.0);
-                if crate::visual::button_ghost(ui, "ВСЕ КАТЕГОРИИ  →").clicked() {
+                ui.label(
+                    egui::RichText::new(format!("{} твиков", self.catalog.len()))
+                        .size(crate::visual::t::TITLE)
+                        .strong()
+                        .color(crate::visual::Palette::TEXT),
+                );
+                let applied = self.tweak_status.values().filter(|(_, applied)| *applied).count();
+                let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
+                ui.label(
+                    egui::RichText::new(format!("{applied} применено · {backups} резервных копий"))
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+                ui.add_space(10.0);
+                if crate::visual::button_ghost(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
                     self.selected_category = None;
                     self.navigate(Page::Tweaks);
                 }
             });
             crate::visual::card().show(&mut columns[1], |ui| {
-                ui.set_min_height(145.0);
-                kicker(ui, "ПРИМЕНЁННЫЕ ИЗМЕНЕНИЯ");
-                let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
-                let applied = self.tweak_status.values().filter(|(_, applied)| *applied).count();
+                ui.set_min_height(158.0);
+                kicker(ui, "RAM ASSISTANT");
                 ui.add_space(8.0);
-                ui.label(egui::RichText::new(format!("{applied} применено")).size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::SUCCESS));
-                ui.label(egui::RichText::new(format!("{backups} резервных копий доступно для отката")).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-                ui.add_space(8.0);
-                if crate::visual::button_ghost(ui, "ПЕРЕЙТИ К НАСТРОЙКАМ  →").clicked() {
-                    self.navigate(Page::Tweaks);
+                let percent = (self.ram.memory_fraction() * 100.0).round() as u32;
+                ui.label(
+                    egui::RichText::new(format!("{percent}%"))
+                        .size(crate::visual::t::TITLE)
+                        .strong()
+                        .color(if percent >= 85 {
+                            crate::visual::Palette::WARNING
+                        } else {
+                            crate::visual::Palette::SUCCESS
+                        }),
+                );
+                ui.label(
+                    egui::RichText::new(format!(
+                        "{} приложений с видимыми окнами",
+                        self.ram.processes().len()
+                    ))
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+                );
+                ui.add_space(10.0);
+                if crate::visual::button_ghost(ui, "УПРАВЛЕНИЕ ОЗУ  →").clicked() {
+                    self.navigate(Page::Ram);
                 }
             });
             crate::visual::card().show(&mut columns[2], |ui| {
-                ui.set_min_height(145.0);
-                kicker(ui, "ОПЕРАЦИОННАЯ СИСТЕМА");
+                ui.set_min_height(158.0);
+                kicker(ui, "ОБСЛУЖИВАНИЕ");
                 ui.add_space(8.0);
-                ui.label(egui::RichText::new(self.monitor.os_label()).size(crate::visual::t::BODY).strong().color(crate::visual::Palette::TEXT));
-                ui.label(egui::RichText::new(format!("{} логических потоков", self.monitor.logical_cores())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-                ui.add_space(8.0);
-                if crate::visual::button_ghost(ui, "НАСТРОЙКИ ПРИЛОЖЕНИЯ  →").clicked() {
-                    self.navigate(Page::Settings);
+                ui.label(
+                    egui::RichText::new(format!("{} записей автозагрузки", self.startup_entries.len()))
+                        .size(crate::visual::t::BODY)
+                        .strong()
+                        .color(crate::visual::Palette::TEXT),
+                );
+                let cleanup_label = self.cleanup_preview
+                    .map(|report| format!("Temp: {} доступно к очистке", report.size_label()))
+                    .unwrap_or_else(|| "Temp: ещё не проверено".into());
+                ui.label(
+                    egui::RichText::new(cleanup_label)
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+                ui.add_space(10.0);
+                if crate::visual::button_ghost(ui, "ИНСТРУМЕНТЫ СИСТЕМЫ  →").clicked() {
+                    self.navigate(Page::Maintenance);
                 }
             });
         });
 
-        ui.add_space(12.0);
+        ui.add_space(14.0);
         ui.columns(2, |columns| {
             crate::visual::card().show(&mut columns[0], |ui| {
                 kicker(ui, "БЫСТРЫЙ ДОСТУП К КАТЕГОРИЯМ");
-                ui.add_space(8.0);
+                ui.add_space(9.0);
                 for (title, description, category, color) in [
                     ("Игровая производительность", "Game Mode, Game DVR и игровые параметры", Category::Gaming, crate::visual::Palette::BLUE),
                     ("Устройства ввода", "Мышь, клавиатура и обработка ввода", Category::Input, crate::visual::Palette::CYAN),
                     ("Сеть и соединения", "TCP/IP, DNS и сетевые параметры", Category::Network, crate::visual::Palette::SUCCESS),
+                    ("Система и Windows", "Обслуживание, оболочка и фоновые функции", Category::System, crate::visual::Palette::WARNING),
                 ] {
                     let count = self.catalog.iter().filter(|t| t.category == category).count();
                     let response = ui.horizontal(|ui| {
                         ui.vertical(|ui| {
-                            ui.label(egui::RichText::new(title).size(crate::visual::t::BODY).strong().color(crate::visual::Palette::TEXT));
-                            ui.label(egui::RichText::new(description).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                            ui.label(
+                                egui::RichText::new(title)
+                                    .size(crate::visual::t::BODY)
+                                    .strong()
+                                    .color(crate::visual::Palette::TEXT),
+                            );
+                            ui.label(
+                                egui::RichText::new(description)
+                                    .size(crate::visual::t::CAPTION)
+                                    .color(crate::visual::Palette::MUTED),
+                            );
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(egui::RichText::new(count.to_string()).size(crate::visual::t::BODY).strong().color(color));
+                            ui.label(
+                                egui::RichText::new(count.to_string())
+                                    .size(crate::visual::t::BODY)
+                                    .strong()
+                                    .color(color),
+                            );
                         });
                     }).response;
                     if response.interact(egui::Sense::click()).clicked() {
@@ -284,16 +358,34 @@ impl HertzTuneApp {
                 ui.horizontal(|ui| {
                     kicker(ui, "АКТИВНОСТЬ СИСТЕМЫ");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new("ПОСЛЕДНЯЯ МИНУТА").size(crate::visual::t::KICKER).color(crate::visual::Palette::SUBTLE));
+                        ui.label(
+                            egui::RichText::new("ПОСЛЕДНЯЯ МИНУТА")
+                                .size(crate::visual::t::KICKER)
+                                .color(crate::visual::Palette::SUBTLE),
+                        );
                     });
                 });
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("CPU").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::CYAN));
-                    ui.label(egui::RichText::new("RAM").size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::BLUE));
-                    ui.label(egui::RichText::new("· загрузка ресурсов").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                    ui.label(
+                        egui::RichText::new("CPU")
+                            .size(crate::visual::t::KICKER)
+                            .strong()
+                            .color(crate::visual::Palette::CYAN),
+                    );
+                    ui.label(
+                        egui::RichText::new("RAM")
+                            .size(crate::visual::t::KICKER)
+                            .strong()
+                            .color(crate::visual::Palette::BLUE),
+                    );
+                    ui.label(
+                        egui::RichText::new("· загрузка ресурсов")
+                            .size(crate::visual::t::CAPTION)
+                            .color(crate::visual::Palette::MUTED),
+                    );
                 });
-                crate::visual::HertzRender::sparkline(ui, &self.monitor.history(), 112.0);
+                crate::visual::HertzRender::sparkline(ui, &self.monitor.history(), 124.0);
             });
         });
 
@@ -305,13 +397,157 @@ impl HertzTuneApp {
             .inner_margin(egui::Margin::symmetric(13, 9))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("●").size(crate::visual::t::KICKER).color(crate::visual::Palette::BLUE));
-                    ui.label(egui::RichText::new(&self.notice).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                    ui.label(
+                        egui::RichText::new("●")
+                            .size(crate::visual::t::KICKER)
+                            .color(crate::visual::Palette::BLUE),
+                    );
+                    ui.label(
+                        egui::RichText::new(&self.notice)
+                            .size(crate::visual::t::CAPTION)
+                            .color(crate::visual::Palette::MUTED),
+                    );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(format!("HERTZTUNE v{}", env!("CARGO_PKG_VERSION"))).size(crate::visual::t::KICKER).strong().color(crate::visual::Palette::SUBTLE));
+                        ui.label(
+                            egui::RichText::new(format!("HERTZTUNE v{}", env!("CARGO_PKG_VERSION")))
+                                .size(crate::visual::t::KICKER)
+                                .strong()
+                                .color(crate::visual::Palette::SUBTLE),
+                        );
                     });
                 });
             });
+    }
+
+    fn dashboard_hero(&mut self, ui: &mut egui::Ui) {
+        crate::visual::card_accent().show(ui, |ui| {
+            ui.set_min_height(214.0);
+            kicker(ui, "ЦЕНТР УПРАВЛЕНИЯ");
+            ui.add_space(10.0);
+            ui.label(
+                egui::RichText::new("Настройте Windows под свои задачи")
+                    .size(25.0)
+                    .strong()
+                    .color(crate::visual::Palette::TEXT),
+            );
+            ui.add_space(6.0);
+            ui.label(
+                egui::RichText::new("Твики реестра, контроль памяти и системное обслуживание — в одном интерфейсе. Каждое действие сопровождается описанием и предупреждением.")
+                    .size(crate::visual::t::BODY)
+                    .color(crate::visual::Palette::MUTED),
+            );
+            ui.add_space(14.0);
+            if crate::visual::button_primary(ui, "ОТКРЫТЬ КАТАЛОГ ТВИКОВ  →").clicked() {
+                self.selected_category = None;
+                self.navigate(Page::Tweaks);
+            }
+            ui.add_space(7.0);
+            ui.horizontal_wrapped(|ui| {
+                if crate::visual::button_ghost(ui, "RAM ASSISTANT").clicked() {
+                    self.navigate(Page::Ram);
+                }
+                if crate::visual::button_ghost(ui, "ОБСЛУЖИВАНИЕ").clicked() {
+                    self.navigate(Page::Maintenance);
+                }
+                if crate::visual::button_ghost(ui, "ЖУРНАЛ ОПЕРАЦИЙ").clicked() {
+                    self.navigate(Page::History);
+                }
+            });
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                crate::visual::status_pill(
+                    ui,
+                    &format!("{} НАСТРОЕК", self.catalog.len()),
+                    crate::visual::Palette::BLUE,
+                );
+                let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
+                crate::visual::status_pill(
+                    ui,
+                    &format!("{backups} BACKUP"),
+                    crate::visual::Palette::SUCCESS,
+                );
+            });
+        });
+    }
+
+    fn dashboard_metrics(&self, ui: &mut egui::Ui) {
+        crate::visual::card().show(ui, |ui| {
+            ui.set_min_height(214.0);
+            ui.horizontal(|ui| {
+                kicker(ui, "МОНИТОРИНГ В РЕАЛЬНОМ ВРЕМЕНИ");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    crate::visual::status_pill(
+                        ui,
+                        "LIVE",
+                        crate::visual::Palette::SUCCESS,
+                    );
+                });
+            });
+            ui.add_space(12.0);
+            ui.columns(2, |metrics| {
+                crate::visual::metric(
+                    &mut metrics[0],
+                    "ЗАГРУЗКА CPU",
+                    &self.monitor.cpu_label(),
+                    Some("Среднее по логическим потокам"),
+                );
+                crate::visual::metric(
+                    &mut metrics[1],
+                    "ОПЕРАТИВНАЯ ПАМЯТЬ",
+                    &self.monitor.memory_label(),
+                    Some("Использовано / всего"),
+                );
+            });
+            ui.add_space(13.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new("CPU")
+                        .size(crate::visual::t::KICKER)
+                        .strong()
+                        .color(crate::visual::Palette::CYAN),
+                );
+                crate::visual::HertzRender::meter(
+                    ui,
+                    self.monitor.cpu_fraction(),
+                    crate::visual::Palette::CYAN,
+                    9.0,
+                );
+                ui.label(
+                    egui::RichText::new(self.monitor.cpu_label())
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+            });
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new("RAM")
+                        .size(crate::visual::t::KICKER)
+                        .strong()
+                        .color(crate::visual::Palette::BLUE),
+                );
+                crate::visual::HertzRender::meter(
+                    ui,
+                    self.monitor.memory_fraction(),
+                    crate::visual::Palette::BLUE,
+                    9.0,
+                );
+                ui.label(
+                    egui::RichText::new(self.monitor.memory_label())
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+            });
+            ui.add_space(7.0);
+            ui.label(
+                egui::RichText::new(format!(
+                    "{} · {} логических потоков",
+                    self.monitor.os_label(),
+                    self.monitor.logical_cores()
+                ))
+                .size(crate::visual::t::CAPTION)
+                .color(crate::visual::Palette::SUBTLE),
+            );
+        });
     }
 
     fn tweaks(&mut self, ui: &mut egui::Ui) {
@@ -557,7 +793,7 @@ impl HertzTuneApp {
     fn settings(&mut self, ui: &mut egui::Ui) {
         crate::visual::page_header(
             ui,
-            "04 / APPLICATION",
+            "06 / APPLICATION",
             "Настройки приложения",
             "Обновления, локальные параметры и информация о HertzTune.",
         );
@@ -608,9 +844,9 @@ impl HertzTuneApp {
     fn ram_assistant(&mut self, ui: &mut egui::Ui) {
         crate::visual::page_header(
             ui,
-            "04 / LIVE MEMORY ASSISTANT",
+            "03 / LIVE MEMORY ASSISTANT",
             "Оптимизация оперативной памяти",
-            "Контролируйте приложения в реальном времени и освобождайте RAM только там, где это действительно разрешено.",
+            "Контролируйте приложения, мягко закрывайте их и при необходимости вручную завершайте зависшие процессы.",
         );
         ui.add_space(14.0);
 
@@ -658,7 +894,16 @@ impl HertzTuneApp {
                 &mut config.auto_close_enabled,
                 "Автоматически просить закрыть выбранные приложения при нехватке памяти",
             );
-            ui.label(egui::RichText::new("По умолчанию выключено. Помощник затрагивает только приложения, для которых вы сняли отметку «Оставить», и только при достижении порога занятой RAM.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            ui.label(egui::RichText::new("Автоматический режим отправляет только WM_CLOSE и никогда не завершает процесс принудительно.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            ui.add_space(7.0);
+            ui.checkbox(
+                &mut config.force_terminate_enabled,
+                "Разрешить ручное принудительное завершение обычных приложений",
+            );
+            ui.colored_label(
+                crate::visual::Palette::WARNING,
+                "Опасная операция доступна только вручную, после отдельного подтверждения. Несохранённые данные могут быть потеряны.",
+            );
             ui.add_space(10.0);
             ui.columns(3, |columns| {
                 columns[0].vertical(|ui| {
@@ -691,12 +936,17 @@ impl HertzTuneApp {
                     ui.label(egui::RichText::new("Отметьте, что нужно всегда оставлять открытым. По умолчанию все приложения защищены от автоматического закрытия.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    crate::visual::status_pill(ui, "ТОЛЬКО WM_CLOSE", crate::visual::Palette::SUCCESS);
+                    let force_enabled = self.ram.config().force_terminate_enabled;
+                    crate::visual::status_pill(
+                        ui,
+                        if force_enabled { "РУЧНОЕ ЗАВЕРШЕНИЕ ВКЛЮЧЕНО" } else { "ТОЛЬКО WM_CLOSE" },
+                        if force_enabled { crate::visual::Palette::WARNING } else { crate::visual::Palette::SUCCESS },
+                    );
                 });
             });
             ui.add_space(8.0);
             ui.colored_label(crate::visual::Palette::WARNING, "Важно: фоновая загрузка, музыка, рендер или синхронизация могут продолжаться даже без активного окна. Оставляйте такие приложения защищёнными.");
-            ui.label(egui::RichText::new("Время простоя отсчитывается с момента первого обнаружения приложения HertzTune. Системные процессы защищены. Принудительное завершение процесса не используется: приложение само решает, можно ли закрыться, и может показать запрос на сохранение данных.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            ui.label(egui::RichText::new("Время простоя отсчитывается с момента первого обнаружения приложения HertzTune. Автоматический режим всегда использует только WM_CLOSE. Принудительное завершение возможно только вручную, после отдельного подтверждения; системные процессы защищены.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
             ui.add_space(9.0);
 
             let processes = self.ram.processes().to_vec();
@@ -711,38 +961,112 @@ impl HertzTuneApp {
                 for process in processes {
                     let protected = process.protected || self.ram.is_protected(&process.name);
                     let mut keep = self.ram.is_kept(&process.name);
+                    let force_terminate_enabled = self.ram.config().force_terminate_enabled;
                     egui::Frame::new()
                         .fill(crate::visual::Palette::SURFACE_RAISED)
                         .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
                         .corner_radius(egui::CornerRadius::same(9))
-                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .inner_margin(egui::Margin::symmetric(12, 9))
                         .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.vertical(|ui| {
-                                    ui.label(egui::RichText::new(&process.name).size(crate::visual::t::BODY).strong().color(crate::visual::Palette::TEXT));
-                                    ui.label(egui::RichText::new(format!("PID {} · {} мин без фокуса", process.pid, process.idle_seconds / 60)).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                            ui.vertical(|ui| {
+                                ui.horizontal(|ui| {
+                                    ui.vertical(|ui| {
+                                        ui.label(
+                                            egui::RichText::new(&process.name)
+                                                .size(crate::visual::t::BODY)
+                                                .strong()
+                                                .color(crate::visual::Palette::TEXT),
+                                        );
+                                        ui.label(
+                                            egui::RichText::new(format!(
+                                                "PID {} · {} мин без фокуса",
+                                                process.pid,
+                                                process.idle_seconds / 60
+                                            ))
+                                            .size(crate::visual::t::CAPTION)
+                                            .color(crate::visual::Palette::MUTED),
+                                        );
+                                    });
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            ui.label(
+                                                egui::RichText::new(format!("{:.0} МБ", process.memory_mb))
+                                                    .size(crate::visual::t::LABEL)
+                                                    .strong()
+                                                    .color(crate::visual::Palette::BLUE),
+                                            );
+                                            ui.label(
+                                                egui::RichText::new(format!("CPU {:.1}%", process.cpu_usage))
+                                                    .size(crate::visual::t::CAPTION)
+                                                    .color(crate::visual::Palette::MUTED),
+                                            );
+                                        },
+                                    );
                                 });
-                                ui.separator();
-                                ui.label(egui::RichText::new(format!("{:.0} МБ", process.memory_mb)).size(crate::visual::t::LABEL).strong().color(crate::visual::Palette::BLUE));
-                                ui.label(egui::RichText::new(format!("CPU {:.1}%", process.cpu_usage)).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
-                                let keep_response = ui.add_enabled(!protected, egui::Checkbox::new(&mut keep, "Оставить"));
-                                if keep_response.changed() {
-                                    self.ram.set_process_kept(&process.name, keep);
-                                    self.save_ram_config();
-                                }
-                                if protected {
-                                    crate::visual::status_pill(ui, "ЗАЩИЩЕНО", crate::visual::Palette::SUCCESS);
-                                } else if process.close_requested {
-                                    crate::visual::status_pill(ui, "ЗАПРОС ОТПРАВЛЕН", crate::visual::Palette::WARNING);
-                                } else if self.ram.is_selected_for_close(&process.name) {
-                                    crate::visual::status_pill(ui, "В СПИСКЕ", crate::visual::Palette::BLUE);
-                                }
-                                if ui.add_enabled(!protected && !process.close_requested, egui::Button::new("Закрыть сейчас")).clicked() {
-                                    self.notice = match self.ram.request_close_now(process.pid) {
-                                        Ok(()) => format!("Приложению {} отправлен мягкий запрос на закрытие.", process.name),
-                                        Err(error) => format!("Не удалось отправить запрос: {error}"),
-                                    };
-                                }
+                                ui.add_space(6.0);
+                                ui.horizontal_wrapped(|ui| {
+                                    let keep_response = ui.add_enabled(
+                                        !protected,
+                                        egui::Checkbox::new(&mut keep, "Оставить открытым"),
+                                    );
+                                    if keep_response.changed() {
+                                        self.ram.set_process_kept(&process.name, keep);
+                                        self.save_ram_config();
+                                    }
+                                    if protected {
+                                        crate::visual::status_pill(
+                                            ui,
+                                            "ЗАЩИЩЕНО",
+                                            crate::visual::Palette::SUCCESS,
+                                        );
+                                    } else if process.close_requested {
+                                        crate::visual::status_pill(
+                                            ui,
+                                            "ЗАПРОС ОТПРАВЛЕН",
+                                            crate::visual::Palette::WARNING,
+                                        );
+                                    } else if self.ram.is_selected_for_close(&process.name) {
+                                        crate::visual::status_pill(
+                                            ui,
+                                            "В СПИСКЕ АВТОЗАКРЫТИЯ",
+                                            crate::visual::Palette::BLUE,
+                                        );
+                                    }
+                                    if process.is_foreground {
+                                        crate::visual::status_pill(
+                                            ui,
+                                            "В ФОКУСЕ",
+                                            crate::visual::Palette::CYAN,
+                                        );
+                                    }
+                                    if ui
+                                        .add_enabled(
+                                            !protected && !process.close_requested && !process.is_foreground,
+                                            egui::Button::new("Закрыть"),
+                                        )
+                                        .on_hover_text("Отправляет стандартный запрос WM_CLOSE; приложение само решает, как завершиться.")
+                                        .clicked()
+                                    {
+                                        self.notice = match self.ram.request_close_now(process.pid) {
+                                            Ok(()) => format!(
+                                                "Приложению {} отправлен мягкий запрос на закрытие.",
+                                                process.name
+                                            ),
+                                            Err(error) => format!("Не удалось отправить запрос: {error}"),
+                                        };
+                                    }
+                                    if force_terminate_enabled
+                                        && !protected
+                                        && !process.is_foreground
+                                        && ui
+                                            .button("Завершить принудительно")
+                                            .on_hover_text("Без сохранения состояния приложения. Требует отдельного подтверждения.")
+                                            .clicked()
+                                    {
+                                        self.confirm_id = Some(format!("terminate:{}", process.pid));
+                                    }
+                                });
                             });
                         });
                     ui.add_space(4.0);
@@ -759,10 +1083,201 @@ impl HertzTuneApp {
         });
     }
 
+    fn maintenance(&mut self, ui: &mut egui::Ui) {
+        crate::visual::page_header(
+            ui,
+            "04 / SYSTEM MAINTENANCE",
+            "Обслуживание системы",
+            "Перенесённые инструменты WinOptimizer: очистка временных файлов, автозагрузка и точка восстановления.",
+        );
+        ui.add_space(14.0);
+
+        let preview = self.cleanup_preview;
+        ui.columns(2, |columns| {
+            crate::visual::card_accent().show(&mut columns[0], |ui| {
+                kicker(ui, "ОЧИСТКА ВРЕМЕННЫХ ФАЙЛОВ");
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new(
+                        preview.map(|report| report.size_label()).unwrap_or_else(|| "—".into()),
+                    )
+                    .size(crate::visual::t::TITLE)
+                    .strong()
+                    .color(crate::visual::Palette::BLUE),
+                );
+                if let Some(report) = preview {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} файлов доступно · {} пропущено",
+                            report.files, report.skipped
+                        ))
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                    );
+                } else {
+                    ui.label(
+                        egui::RichText::new("Сначала выполните безопасное сканирование.")
+                            .size(crate::visual::t::CAPTION)
+                            .color(crate::visual::Palette::MUTED),
+                    );
+                }
+                ui.add_space(7.0);
+                ui.label(
+                    egui::RichText::new("Сканируются пользовательский Temp и Windows Temp. Удаляются только файлы старше 24 часов; ссылки и занятые файлы пропускаются.")
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::SUBTLE),
+                );
+                ui.add_space(12.0);
+                ui.horizontal_wrapped(|ui| {
+                    if crate::visual::button_ghost(ui, "СКАНИРОВАТЬ").clicked() {
+                        self.cleanup_preview = Some(self.temp_cleaner.scan());
+                    }
+                    let can_clean = preview.map(|report| report.files > 0).unwrap_or(false);
+                    if ui
+                        .add_enabled(can_clean, egui::Button::new("ОЧИСТИТЬ"))
+                        .clicked()
+                    {
+                        self.confirm_id = Some("cleanup-temp".into());
+                    }
+                });
+            });
+
+            crate::visual::card().show(&mut columns[1], |ui| {
+                kicker(ui, "ЗАЩИТА СИСТЕМЫ");
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new("Точка восстановления Windows")
+                        .size(crate::visual::t::TITLE)
+                        .strong()
+                        .color(crate::visual::Palette::TEXT),
+                );
+                ui.label(
+                    egui::RichText::new("Создаёт контрольную точку перед крупными изменениями. Сама функция Windows должна быть включена для системного диска.")
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+                ui.add_space(13.0);
+                crate::visual::status_pill(
+                    ui,
+                    "ТРЕБУЕТ ПРАВ АДМИНИСТРАТОРА",
+                    crate::visual::Palette::WARNING,
+                );
+                ui.add_space(12.0);
+                if crate::visual::button_primary(ui, "СОЗДАТЬ ТОЧКУ ВОССТАНОВЛЕНИЯ").clicked() {
+                    self.confirm_id = Some("restore-point".into());
+                }
+            });
+        });
+
+        ui.add_space(12.0);
+        crate::visual::card().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new("Менеджер автозагрузки")
+                            .size(crate::visual::t::TITLE)
+                            .strong()
+                            .color(crate::visual::Palette::TEXT),
+                    );
+                    ui.label(
+                        egui::RichText::new("Включайте и отключайте приложения без удаления их записей Run. Состояние хранится в StartupApproved, как в диспетчере задач Windows.")
+                            .size(crate::visual::t::CAPTION)
+                            .color(crate::visual::Palette::MUTED),
+                    );
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if crate::visual::button_ghost(ui, "ОБНОВИТЬ СПИСОК").clicked() {
+                        self.refresh_startup();
+                    }
+                });
+            });
+            ui.add_space(8.0);
+            ui.label(
+                egui::RichText::new(&self.startup_notice)
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::SUBTLE),
+            );
+            if !self.maintenance_notice.is_empty() {
+                ui.add_space(4.0);
+                ui.label(
+                    egui::RichText::new(&self.maintenance_notice)
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::BLUE),
+                );
+            }
+            ui.add_space(10.0);
+
+            let entries = self.startup_entries.clone();
+            if entries.is_empty() {
+                ui.label(
+                    egui::RichText::new("Список пуст или ещё не загружен. Нажмите «Обновить список».")
+                        .size(crate::visual::t::BODY)
+                        .color(crate::visual::Palette::MUTED),
+                );
+            } else {
+                for entry in entries {
+                    let mut enabled = entry.enabled;
+                    let mut changed = false;
+                    egui::Frame::new()
+                        .fill(crate::visual::Palette::SURFACE_RAISED)
+                        .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+                        .corner_radius(egui::CornerRadius::same(9))
+                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                changed = ui.checkbox(&mut enabled, "").changed();
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        egui::RichText::new(&entry.name)
+                                            .size(crate::visual::t::BODY)
+                                            .strong()
+                                            .color(crate::visual::Palette::TEXT),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new(&entry.command)
+                                            .size(crate::visual::t::CAPTION)
+                                            .color(crate::visual::Palette::MUTED),
+                                    )
+                                    .on_hover_text(&entry.command);
+                                });
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    crate::visual::status_pill(
+                                        ui,
+                                        entry.scope.label(),
+                                        crate::visual::Palette::SUBTLE,
+                                    );
+                                });
+                            });
+                        });
+                    if changed {
+                        match crate::maintenance::set_startup_item_enabled(&entry, enabled) {
+                            Ok(()) => {
+                                let detail = format!(
+                                    "{}: автозагрузка {} ({})",
+                                    entry.name,
+                                    if enabled { "включена" } else { "отключена" },
+                                    entry.scope.label()
+                                );
+                                self.maintenance_notice = detail.clone();
+                                self.record_history("startup-change", &detail);
+                                self.refresh_startup();
+                            }
+                            Err(error) => {
+                                self.maintenance_notice = error;
+                                self.refresh_startup();
+                            }
+                        }
+                    }
+                    ui.add_space(5.0);
+                }
+            }
+        });
+    }
+
     fn history(&mut self, ui: &mut egui::Ui) {
         crate::visual::page_header(
             ui,
-            "03 / ACTIVITY LOG",
+            "05 / ACTIVITY LOG",
             "Журнал операций",
             "Хронология применений и откатов с результатом каждой операции.",
         );
@@ -975,6 +1490,14 @@ impl eframe::App for HertzTuneApp {
                             }
                             if crate::visual::HertzRender::top_tab_item(
                                 ui,
+                                "wrench",
+                                "Обслуживание",
+                                self.page == Page::Maintenance,
+                            ) {
+                                self.navigate(Page::Maintenance);
+                            }
+                            if crate::visual::HertzRender::top_tab_item(
+                                ui,
                                 "history",
                                 "Журнал",
                                 self.page == Page::History,
@@ -1055,6 +1578,7 @@ impl eframe::App for HertzTuneApp {
                                 Page::Home => self.home(ui),
                                 Page::Tweaks => self.tweaks(ui),
                                 Page::Ram => self.ram_assistant(ui),
+                                Page::Maintenance => self.maintenance(ui),
                                 Page::History => self.history(ui),
                                 Page::Settings => self.settings(ui),
                             }
@@ -1065,42 +1589,144 @@ impl eframe::App for HertzTuneApp {
         }
         if let Some(request) = self.confirm_id.clone() {
             let mut open = true;
-            egui::Window::new("Подтверждение операции").open(&mut open).collapsible(false).show(ctx,|ui| {
-                let mut parts = request.splitn(2, ':');
-                let action = parts.next().unwrap_or("");
-                let id = parts.next().unwrap_or("");
-                if let Some(tweak) = self.catalog.iter().find(|t| t.id == id) {
-                    ui.label(format!("Область: {}", tweak.hive.label()));
-                    ui.label(format!("Изменение: {}", tweak.description));
-                    ui.label(format!("Реестр: {}\\{}\\{}", match tweak.hive {
-                        crate::model::RegistryHive::CurrentUser => "HKCU",
-                        crate::model::RegistryHive::LocalMachine => "HKLM",
-                    }, tweak.key_path, tweak.value_name));
-                    ui.label(format!("Доказательность: {}. {}", tweak.evidence.label(), tweak.evidence_note));
-                    if let Some(warning) = tweak.warning {
-                        ui.colored_label(crate::visual::Palette::WARNING, warning);
-                    }
-                    if tweak.requires_reboot {
-                        ui.colored_label(crate::visual::Palette::WARNING, "Для полного применения требуется перезагрузка Windows.");
-                    }
-                    ui.label("Перед записью будет сохранено исходное значение реестра.");
-                }
-                ui.horizontal(|ui| {
-                    if ui.button("Подтвердить").clicked() {
-                        if let Some(tweak)=self.catalog.iter().find(|t|t.id==id) {
-                            let result=if action=="apply" {engine::apply(tweak)} else {engine::revert(tweak)};
-                            self.notice=match result {
-                                Ok(())=>"Операция выполнена.".into(),
-                                Err(engine::TweakError::HistoryAfterApply(error))=>format!("Настройка применена, но история не записана: {error}"),
-                                Err(error)=>format!("Операция не выполнена: {error}"),
-                            };
+            egui::Window::new("Подтверждение операции")
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .show(ctx, |ui| {
+                    let mut parts = request.splitn(2, ':');
+                    let action = parts.next().unwrap_or("");
+                    let id = parts.next().unwrap_or("");
+
+                    match action {
+                        "terminate" => {
+                            let pid = id.parse::<u32>().ok();
+                            let name = pid
+                                .and_then(|pid| self.ram.processes().iter().find(|p| p.pid == pid))
+                                .map(|p| p.name.as_str())
+                                .unwrap_or("неизвестное приложение");
+                            ui.label(format!("Принудительно завершить {name}?"));
+                            ui.label(format!("PID: {}", id));
+                            ui.colored_label(
+                                crate::visual::Palette::DANGER,
+                                "Приложение не сможет сохранить данные или корректно завершить фоновые операции. Продолжайте только если уверены.",
+                            );
                         }
-                        self.refresh_tweak_status();
-                        self.confirm_id=None;
+                        "cleanup-temp" => {
+                            let report = self.cleanup_preview.unwrap_or_default();
+                            ui.label("Удалить найденные временные файлы старше 24 часов?");
+                            ui.label(format!(
+                                "Файлов: {} · объём: {} · будет пропущено при сканировании: {}",
+                                report.files,
+                                report.size_label(),
+                                report.skipped
+                            ));
+                            ui.colored_label(
+                                crate::visual::Palette::WARNING,
+                                "Занятые файлы и ссылки не удаляются. Операцию нельзя отменить.",
+                            );
+                        }
+                        "restore-point" => {
+                            ui.label("Создать точку восстановления Windows?");
+                            ui.label("Это может занять некоторое время. Операция доступна только при включённой защите системы.");
+                        }
+                        _ => {
+                            if let Some(tweak) = self.catalog.iter().find(|t| t.id == id) {
+                                ui.label(format!("Область: {}", tweak.hive.label()));
+                                ui.label(format!("Изменение: {}", tweak.description));
+                                ui.label(format!(
+                                    "Реестр: {}\\{}\\{}",
+                                    match tweak.hive {
+                                        crate::model::RegistryHive::CurrentUser => "HKCU",
+                                        crate::model::RegistryHive::LocalMachine => "HKLM",
+                                    },
+                                    tweak.key_path,
+                                    tweak.value_name
+                                ));
+                                ui.label(format!(
+                                    "Доказательность: {}. {}",
+                                    tweak.evidence.label(),
+                                    tweak.evidence_note
+                                ));
+                                if let Some(warning) = tweak.warning {
+                                    ui.colored_label(crate::visual::Palette::WARNING, warning);
+                                }
+                                if tweak.requires_reboot {
+                                    ui.colored_label(
+                                        crate::visual::Palette::WARNING,
+                                        "Для полного применения требуется перезагрузка Windows.",
+                                    );
+                                }
+                                ui.label("Перед записью будет сохранено исходное значение реестра.");
+                            }
+                        }
                     }
-                    if ui.button("Отмена").clicked() {self.confirm_id=None;}
+
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("Подтвердить").clicked() {
+                            match action {
+                                "apply" | "revert" => {
+                                    if let Some(tweak) = self.catalog.iter().find(|t| t.id == id) {
+                                        let result = if action == "apply" {
+                                            engine::apply(tweak)
+                                        } else {
+                                            engine::revert(tweak)
+                                        };
+                                        self.notice = match result {
+                                            Ok(()) => "Операция выполнена.".into(),
+                                            Err(engine::TweakError::HistoryAfterApply(error)) => {
+                                                format!("Настройка применена, но история не записана: {error}")
+                                            }
+                                            Err(error) => format!("Операция не выполнена: {error}"),
+                                        };
+                                    }
+                                    self.refresh_tweak_status();
+                                }
+                                "terminate" => {
+                                    if let Ok(pid) = id.parse::<u32>() {
+                                        match self.ram.terminate_now(pid) {
+                                            Ok(()) => {
+                                                let detail = format!("Процесс PID {pid} завершён по подтверждению пользователя.");
+                                                self.notice = detail.clone();
+                                                self.record_history("process-terminate", &detail);
+                                            }
+                                            Err(error) => self.notice = format!("Не удалось завершить процесс: {error}"),
+                                        }
+                                        self.ram.refresh_now();
+                                    } else {
+                                        self.notice = "Некорректный PID процесса.".into();
+                                    }
+                                }
+                                "cleanup-temp" => {
+                                    let report = self.temp_cleaner.clean();
+                                    self.cleanup_preview = Some(report);
+                                    let detail = format!(
+                                        "Очистка Temp: удалено {} файлов, освобождено {}.",
+                                        report.files,
+                                        report.size_label()
+                                    );
+                                    self.maintenance_notice = detail.clone();
+                                    self.record_history("temp-cleanup", &detail);
+                                }
+                                "restore-point" => {
+                                    match crate::maintenance::create_restore_point() {
+                                        Ok(detail) => {
+                                            self.maintenance_notice = detail.clone();
+                                            self.record_history("restore-point", &detail);
+                                        }
+                                        Err(error) => self.maintenance_notice = error,
+                                    }
+                                }
+                                _ => {}
+                            }
+                            self.confirm_id = None;
+                        }
+                        if ui.button("Отмена").clicked() {
+                            self.confirm_id = None;
+                        }
+                    });
                 });
-            });
             if !open {
                 self.confirm_id = None;
             }
