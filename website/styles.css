@@ -373,3 +373,209 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* v0.1.17 — align the product preview with the real top-tab application shell. */
+.app-content {
+  display: block;
+  min-height: 0;
+  background: #101927;
+}
+.preview-navigation {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  padding: 10px 13px 0;
+  border-bottom: 1px solid var(--line);
+  background: #121d2b;
+}
+.preview-tab {
+  min-width: 0;
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 5px;
+  border-radius: 6px 6px 0 0;
+  color: #8797ac;
+  font-size: 7px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.preview-tab span {
+  color: #83b7f4;
+  font-size: 11px;
+}
+.preview-tab.selected {
+  color: #e4f0ff;
+  background: rgba(8,123,255,.16);
+  box-shadow: inset 0 -2px #3c96ff;
+}
+.app-dashboard {
+  padding: 16px 18px 15px;
+}
+.preview-main {
+  display: grid;
+  grid-template-columns: 1.12fr .88fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.preview-hero {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid rgba(98,169,255,.28);
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(28,114,221,.19), transparent 58%),
+    linear-gradient(145deg, #172a41, #121c2a);
+}
+.preview-hero h3 {
+  margin: 7px 0 5px;
+  color: #edf5ff;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: -.4px;
+}
+.preview-hero p {
+  margin: 0;
+  color: #98a9be;
+  font-size: 8px;
+  line-height: 1.65;
+}
+.preview-action {
+  display: inline-flex;
+  margin-top: 10px;
+  padding: 7px 9px;
+  border: 1px solid rgba(98,169,255,.35);
+  border-radius: 5px;
+  background: #1466c4;
+  color: white;
+  font: 7px "DM Mono", monospace;
+  letter-spacing: .3px;
+}
+.preview-monitor {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255,255,255,.018);
+}
+.preview-monitor .monitor-grid {
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.preview-monitor .monitor-card {
+  padding: 7px 9px;
+}
+.preview-monitor .monitor-value {
+  margin: 4px 0 2px;
+  font-size: 19px;
+}
+.preview-monitor .monitor-track {
+  margin: 6px 0 4px;
+}
+.preview-monitor .monitor-caption {
+  font-size: 7px;
+}
+.dashboard-section-title {
+  margin-top: 12px;
+}
+.preview-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.preview-tool-grid .dashboard-tool {
+  min-width: 0;
+  min-height: 51px;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255,255,255,.018);
+}
+.preview-tool-grid .tool-symbol {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+}
+.preview-tool-grid .dashboard-tool b {
+  font-size: 7px;
+}
+.preview-tool-grid .dashboard-tool small {
+  font-size: 6px;
+}
+.preview-tool-grid .dashboard-tool em {
+  padding: 2px 4px;
+  font-size: 7px;
+}
+.feature-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 1050px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .app-content {
+    display: block;
+    min-height: 0;
+  }
+  .preview-navigation {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 8px 0;
+  }
+  .preview-tab {
+    min-height: 29px;
+    font-size: 7px;
+  }
+  .app-dashboard {
+    padding: 13px 10px 11px;
+  }
+  .preview-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .preview-hero {
+    padding: 9px;
+  }
+  .preview-hero h3 {
+    font-size: 12px;
+  }
+  .preview-hero p {
+    font-size: 7px;
+  }
+  .preview-action {
+    font-size: 6px;
+    padding: 6px 5px;
+  }
+  .preview-monitor {
+    padding: 7px;
+  }
+  .preview-tool-grid {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .preview-tool-grid .dashboard-tool {
+    min-height: 38px;
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 390px) {
+  .preview-tab {
+    gap: 3px;
+    font-size: 6px;
+  }
+  .preview-tab span {
+    font-size: 9px;
+  }
+  .preview-main {
+    grid-template-columns: 1fr;
+  }
+  .preview-tool-grid {
+    grid-template-columns: 1fr;
+  }
+}

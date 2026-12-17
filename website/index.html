@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090d14">
-  <meta name="description" content="HertzTune — Windows Performance Toolkit на Rust. Настройки Windows, мониторинг CPU и RAM, резервное копирование и откат изменений.">
+  <meta name="description" content="HertzTune — Windows Performance Toolkit на Rust. 91 настройка Windows, мониторинг CPU/RAM, RAM Assistant, системное обслуживание и откат изменений.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://reikidod.github.io/HertzTune/">
   <meta property="og:type" content="website">
@@ -58,7 +58,7 @@
           <div class="hero-meta"><span>RUST</span><b></b><span>WINDOWS X64</span><b></b><span>MIT LICENSE</span></div>
         </div>
 
-        <div class="product-visual" aria-label="Концептуальное представление интерфейса HertzTune">
+        <div class="product-visual" aria-label="Предпросмотр актуального интерфейса HertzTune с верхними вкладками и быстрыми плитками">
           <div class="visual-backdrop"></div>
           <div class="app-card">
             <div class="app-titlebar">
@@ -66,34 +66,50 @@
               <div class="app-window-actions"><i></i><i></i><i></i></div>
             </div>
             <div class="app-content">
-              <aside class="app-sidebar">
-                <div class="sidebar-label">WORKSPACE</div>
-                <div class="sidebar-item selected"><span class="side-icon">◫</span>Обзор</div>
-                <div class="sidebar-item"><span class="side-icon">⌁</span>Настройки</div>
-                <div class="sidebar-item"><span class="side-icon">◷</span>История</div>
-                <div class="sidebar-item"><span class="side-icon">⚙</span>Параметры</div>
-                <div class="sidebar-bottom"><span class="side-online"></span> SYSTEM READY</div>
-              </aside>
+              <nav class="preview-navigation" aria-label="Пример вкладок приложения">
+                <div class="preview-tab selected"><span>◫</span>Обзор</div>
+                <div class="preview-tab"><span>⌁</span>Оптимизация</div>
+                <div class="preview-tab"><span>≋</span>ОЗУ</div>
+                <div class="preview-tab"><span>⚒</span>Обслуживание</div>
+                <div class="preview-tab"><span>◷</span>Журнал</div>
+                <div class="preview-tab"><span>⚙</span>Настройки</div>
+              </nav>
               <div class="app-dashboard">
-                <div class="dashboard-top"><div><span class="dashboard-kicker">SYSTEM OVERVIEW</span><h2>Обзор системы</h2></div><span class="preview-tag">UI PREVIEW</span></div>
-                <div class="monitor-grid">
-                  <div class="monitor-card">
-                    <div class="monitor-label"><span>CPU</span><b>LIVE</b></div>
-                    <div class="monitor-value">—<small>%</small></div>
-                    <div class="monitor-track"><i class="cpu-line"></i></div>
-                    <span class="monitor-caption">Загрузка процессора</span>
+                <div class="dashboard-top">
+                  <div><span class="dashboard-kicker">01 / SYSTEM OVERVIEW</span><h2>Панель управления</h2></div>
+                  <span class="preview-tag">LOCAL SESSION</span>
+                </div>
+                <div class="preview-main">
+                  <div class="preview-hero">
+                    <span class="dashboard-kicker">ЦЕНТР УПРАВЛЕНИЯ</span>
+                    <h3>Настройте Windows<br>под свои задачи</h3>
+                    <p>Твики реестра, мониторинг памяти и обслуживание системы.</p>
+                    <span class="preview-action">ОТКРЫТЬ КАТАЛОГ ТВИКОВ&nbsp; →</span>
                   </div>
-                  <div class="monitor-card">
-                    <div class="monitor-label"><span>MEMORY</span><b>LIVE</b></div>
-                    <div class="monitor-value">—<small>%</small></div>
-                    <div class="monitor-track"><i class="ram-line"></i></div>
-                    <span class="monitor-caption">Использование RAM</span>
+                  <div class="preview-monitor">
+                    <span class="dashboard-kicker">МОНИТОРИНГ · LIVE</span>
+                    <div class="monitor-grid">
+                      <div class="monitor-card">
+                        <div class="monitor-label"><span>CPU</span><b>LIVE</b></div>
+                        <div class="monitor-value">—<small>%</small></div>
+                        <div class="monitor-track"><i class="cpu-line"></i></div>
+                        <span class="monitor-caption">Загрузка процессора</span>
+                      </div>
+                      <div class="monitor-card">
+                        <div class="monitor-label"><span>RAM</span><b>LIVE</b></div>
+                        <div class="monitor-value">—<small>%</small></div>
+                        <div class="monitor-track"><i class="ram-line"></i></div>
+                        <span class="monitor-caption">Использование памяти</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div class="dashboard-section-title">ИНСТРУМЕНТЫ <span>CORE MODULES</span></div>
-                <div class="dashboard-tool"><span class="tool-symbol">⌘</span><span><b>Windows Tweaks</b><small>Настройки системы</small></span><em>10</em></div>
-                <div class="dashboard-tool"><span class="tool-symbol">↶</span><span><b>Backup & Rollback</b><small>Сохранение и восстановление</small></span><span class="tool-arrow">↗</span></div>
-                <div class="dashboard-tool"><span class="tool-symbol">≋</span><span><b>Operation History</b><small>Журнал изменений</small></span><span class="tool-arrow">↗</span></div>
+                <div class="dashboard-section-title">БЫСТРЫЙ ДОСТУП <span>CORE MODULES</span></div>
+                <div class="preview-tool-grid">
+                  <div class="dashboard-tool"><span class="tool-symbol">⌘</span><span><b>Windows Tweaks</b><small>91 настройка</small></span><em>91</em></div>
+                  <div class="dashboard-tool"><span class="tool-symbol">≋</span><span><b>RAM Assistant</b><small>Контроль приложений</small></span><span class="tool-arrow">↗</span></div>
+                  <div class="dashboard-tool"><span class="tool-symbol">⚒</span><span><b>Обслуживание</b><small>Temp · автозагрузка</small></span><span class="tool-arrow">↗</span></div>
+                </div>
               </div>
             </div>
             <div class="app-statusbar"><span><i></i> HERTZTUNE · DESKTOP</span><span>CONCEPT INTERFACE</span></div>
@@ -132,12 +148,14 @@
         <p>Только функции, которые уже присутствуют в проекте. Возможности в разработке отдельно отмечены в дорожной карте.</p>
       </div>
       <div class="feature-grid">
-        <article class="feature-card"><div class="feature-top"><span class="feature-icon">⌘</span><span class="feature-index">01</span></div><h3>Windows Tweaks</h3><p>Каталог из 10 пользовательских настроек: ввод, игровые параметры, интерфейс Windows и специальные возможности.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
-        <article class="feature-card"><div class="feature-top"><span class="feature-icon">◉</span><span class="feature-index">02</span></div><h3>System Monitor</h3><p>Базовый мониторинг загрузки CPU и использования оперативной памяти в реальном времени.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
-        <article class="feature-card"><div class="feature-top"><span class="feature-icon">↶</span><span class="feature-index">03</span></div><h3>Backup & Rollback</h3><p>Сохранение исходного типа и значения параметров реестра и восстановление предыдущего состояния.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
-        <article class="feature-card"><div class="feature-top"><span class="feature-icon">≋</span><span class="feature-index">04</span></div><h3>Operation History</h3><p>История действий показывает, какие операции выполнялись и какие настройки затрагивались.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">⌘</span><span class="feature-index">01</span></div><h3>91 Windows Tweaks</h3><p>Каталог из 91 реестровой настройки: игры, ввод, сеть, Windows, визуальные параметры и приватность. У каждого пункта есть описание, риск и откат.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">≋</span><span class="feature-index">02</span></div><h3>RAM Assistant</h3><p>Мониторинг приложений, список защиты и мягкое закрытие. Принудительное завершение доступно только вручную после отдельного подтверждения.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">◉</span><span class="feature-index">03</span></div><h3>System Monitor</h3><p>Базовый мониторинг загрузки CPU и использования оперативной памяти в реальном времени.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">⚒</span><span class="feature-index">04</span></div><h3>System Maintenance</h3><p>Предварительный просмотр и очистка старых файлов Temp, управление StartupApproved и создание точки восстановления Windows.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">↶</span><span class="feature-index">05</span></div><h3>Backup & Rollback</h3><p>Сохранение исходного типа и значения параметров реестра и восстановление предыдущего состояния для поддерживаемых твиков.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
+        <article class="feature-card"><div class="feature-top"><span class="feature-icon">◷</span><span class="feature-index">06</span></div><h3>Operation History</h3><p>Журнал показывает историю применения и отката твиков, очистки, изменения автозагрузки и других системных действий.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
       </div>
-      <p class="feature-footnote">Мониторинг датчиков, расширенные тесты производительности и дополнительные системные инструменты — в планах разработки, а не в текущем функционале.</p>
+      <p class="feature-footnote">Планируются: мониторинг датчиков, повторяемые тесты производительности, просмотр запланированных задач и управление службами с резервированием исходных параметров.</p>
     </section>
 
     <section class="workflow-section" id="workflow">
@@ -164,9 +182,9 @@
         <p>Статусы отражают текущее состояние разработки. Новые функции появятся на сайте после реализации и проверки.</p>
       </div>
       <div class="roadmap-grid">
-        <article class="roadmap-card completed"><div class="roadmap-head"><span>PHASE 01</span><b>FOUNDATION</b></div><h3>Основа приложения</h3><p>Desktop UI, каталог настроек, мониторинг CPU/RAM, резервирование реестра, rollback и история.</p><div class="roadmap-status"><i></i> CORE IMPLEMENTED</div></article>
+        <article class="roadmap-card completed"><div class="roadmap-head"><span>PHASE 01</span><b>FOUNDATION</b></div><h3>Основа приложения</h3><p>Desktop UI, 91 настройка Windows, RAM Assistant, мониторинг CPU/RAM, Temp cleanup, менеджер автозагрузки, точки восстановления, резервирование реестра и история.</p><div class="roadmap-status"><i></i> CORE IMPLEMENTED</div></article>
         <article class="roadmap-card"><div class="roadmap-head"><span>PHASE 02</span><b>MEASUREMENT</b></div><h3>Диагностика и измерения</h3><p>Сведения об оборудовании, датчики, повторяемые тесты и сравнение результатов до и после.</p><div class="roadmap-status planned">PLANNED</div></article>
-        <article class="roadmap-card"><div class="roadmap-head"><span>PHASE 03</span><b>SYSTEM TOOLS</b></div><h3>Системные инструменты</h3><p>Автозагрузка, службы, питание и очистка с предварительным просмотром операций.</p><div class="roadmap-status planned">PLANNED</div></article>
+        <article class="roadmap-card"><div class="roadmap-head"><span>PHASE 03</span><b>SYSTEM TOOLS</b></div><h3>Системные инструменты</h3><p>Просмотр запланированных задач, управление службами с сохранением исходной конфигурации и инструменты схем питания.</p><div class="roadmap-status planned">PLANNED</div></article>
       </div>
       <a class="text-link roadmap-link" href="https://github.com/reikidod/HertzTune/blob/main/docs/ROADMAP.md">Полная дорожная карта на GitHub <span>↗</span></a>
     </section>
@@ -192,7 +210,7 @@
       <div class="faq-list">
         <details><summary>HertzTune гарантирует прирост FPS?</summary><p>Нет. Текущий каталог содержит настройки Windows, а не универсальный способ ускорить любой компьютер. Результат зависит от системы и сценария; гарантии прироста не заявляются.</p></details>
         <details><summary>Можно ли отменить изменения?</summary><p>Для поддерживаемых операций сохраняется исходное состояние реестра и доступен механизм восстановления. Он не отменяет изменения, сделанные другими программами, и не заменяет точку восстановления Windows.</p></details>
-        <details><summary>Что уже работает в приложении?</summary><p>Базовый desktop-интерфейс, каталог из 10 настроек, мониторинг CPU и RAM, резервирование и восстановление параметров реестра, проверка записанного значения и история операций.</p></details>
+        <details><summary>Что уже работает в приложении?</summary><p>Desktop-интерфейс, каталог из 91 настройки, мониторинг CPU/RAM, RAM Assistant, обслуживание Temp, менеджер автозагрузки, точка восстановления, резервирование и восстановление параметров реестра, история операций.</p></details>
         <details><summary>Какие версии Windows поддерживаются?</summary><p>Целевая платформа проекта — Windows 10 и Windows 11 x64. Полная матрица проверки на реальных конфигурациях остаётся частью разработки.</p></details>
         <details><summary>Где скачать установщик или portable-версию?</summary><p>В <a href="https://github.com/reikidod/HertzTune/releases">GitHub Releases</a>. Доступны только те пакеты, которые приложены к опубликованному релизу.</p></details>
       </div>
