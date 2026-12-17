@@ -445,7 +445,7 @@ impl HertzTuneApp {
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 ui.allocate_ui_with_layout(
-                                    egui::vec2((ui.available_width() * 0.52).max(190.0), 52.0),
+                                    egui::vec2((ui.available_width() * 0.52).max(190.0), 64.0),
                                     egui::Layout::top_down(egui::Align::Min),
                                     |ui| {
                                         let tooltip = format!(
@@ -492,7 +492,7 @@ impl HertzTuneApp {
                                 );
                                 ui.separator();
                                 ui.allocate_ui_with_layout(
-                                    egui::vec2(88.0, 52.0),
+                                    egui::vec2(88.0, 64.0),
                                     egui::Layout::top_down(egui::Align::Min),
                                     |ui| {
                                         ui.label(
@@ -526,7 +526,7 @@ impl HertzTuneApp {
                                 );
                                 ui.separator();
                                 ui.allocate_ui_with_layout(
-                                    egui::vec2(105.0, 52.0),
+                                    egui::vec2(105.0, 64.0),
                                     egui::Layout::top_down(egui::Align::Min),
                                     |ui| {
                                         let (status, color) = if is_applied {
