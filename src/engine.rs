@@ -1,5 +1,5 @@
 use crate::{
-    model::{Tweak, ValueType},
+    model::{RegistryHive, Tweak, ValueType},
     persistence::{self, BackupRecord, HistoryEntry},
 };
 use chrono::Utc;
@@ -28,10 +28,7 @@ pub enum TweakError {
 
 #[cfg(windows)]
 pub fn apply(tweak: &Tweak) -> Result<(), TweakError> {
-    use winreg::{
-        enums::{RegType, HKEY_CURRENT_USER},
-        RegKey,
-    };
+    use winreg::{enums::RegType, RegKey};
     let desired = match tweak.value_type {
         ValueType::String => None,
         ValueType::Dword => Some(
@@ -42,7 +39,7 @@ pub fn apply(tweak: &Tweak) -> Result<(), TweakError> {
         ),
     };
 
-    let root = RegKey::predef(HKEY_CURRENT_USER);
+    let root = registry_root(tweak.hive);
     let key = root
         .open_subkey_with_flags(
             tweak.key_path,
@@ -126,8 +123,7 @@ pub fn apply(tweak: &Tweak) -> Result<(), TweakError> {
 
 #[cfg(windows)]
 pub fn is_applied(tweak: &Tweak) -> Result<bool, TweakError> {
-    use winreg::enums::{RegType, HKEY_CURRENT_USER};
-    use winreg::RegKey;
+    use winreg::enums::RegType;
     let Some(record) =
         persistence::load_backup(tweak.id).map_err(|e| TweakError::Backup(e.to_string()))?
     else {
@@ -169,7 +165,7 @@ pub fn apply(_: &Tweak) -> Result<(), TweakError> {
 
 #[cfg(windows)]
 pub fn revert(tweak: &Tweak) -> Result<(), TweakError> {
-    use winreg::{enums::HKEY_CURRENT_USER, reg_value::RegValue, RegKey};
+    use winreg::reg_value::RegValue;
     let record = persistence::load_backup(tweak.id)
         .map_err(|e| TweakError::Backup(e.to_string()))?
         .ok_or(TweakError::NoBackup)?;
@@ -319,4 +315,14 @@ fn history(action: &str, id: &str, detail: &str) -> Result<(), String> {
         timestamp: Utc::now().to_rfc3339(),
     })
     .map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+fn registry_root(hive: RegistryHive) -> winreg::RegKey {
+    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+    let handle = match hive {
+        RegistryHive::CurrentUser => HKEY_CURRENT_USER,
+        RegistryHive::LocalMachine => HKEY_LOCAL_MACHINE,
+    };
+    winreg::RegKey::predef(handle)
 }
