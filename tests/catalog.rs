@@ -1,7 +1,10 @@
 #[test]
-fn catalog_has_unique_ids_and_ten_entries() {
+fn catalog_contains_existing_and_imported_registry_tweaks() {
     let source = include_str!("../src/model.rs");
-    assert!(source.contains("id:\"game-dvr\""));
-    assert!(source.contains("id:\"sticky-keys-shortcut\""));
-    assert_eq!(source.matches("Tweak { id:").count(), 10);
+    assert!(source.contains("reg(\"game-dvr\""));
+    assert!(source.contains("reg(\"sticky-keys-shortcut\""));
+    assert!(source.contains("reg(\"network-throttling-off\""));
+    assert!(source.contains("reg(\"transparency-off\""));
+    assert!(source.contains("RegistryHive::LocalMachine"));
+    assert!(source.matches("reg(\"").count() >= 50);
 }
