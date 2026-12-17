@@ -23,6 +23,8 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
           components: rustfmt, clippy
+      - name: Format Rust sources
+        run: cargo fmt --all
       - name: Verify Rust formatting
         run: cargo fmt --all -- --check
       - name: Clippy

@@ -86,8 +86,8 @@ impl RamManager {
                 *last_seen_foreground = now;
             }
             let idle_seconds = now.duration_since(*last_seen_foreground).as_secs();
-            let protected = is_protected_process(&name)
-                || contains_name(&self.config.keep_processes, &name);
+            let system_protected = is_protected_process(&name);
+            let protected = system_protected || contains_name(&self.config.keep_processes, &name);
             let selected_for_close = !protected
                 && contains_name(&self.config.auto_close_processes, &name);
             let already_requested = self.close_requested.contains(&process_id);
@@ -121,7 +121,7 @@ impl RamManager {
                 cpu_usage: process.cpu_usage(),
                 idle_seconds,
                 close_requested: self.close_requested.contains(&process_id),
-                protected,
+                protected: system_protected,
             });
         }
 
