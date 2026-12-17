@@ -38,43 +38,56 @@ impl HertzRender {
         painter.rect_filled(ctx.screen_rect(), 0.0, Palette::CANVAS);
     }
 
-    pub fn top_nav_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
+    pub fn top_tab_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
         let (rect, response) =
-            ui.allocate_exact_size(egui::vec2(144.0, 52.0), egui::Sense::click());
-        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.12);
+            ui.allocate_exact_size(egui::vec2(138.0, 42.0), egui::Sense::click());
+        let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.14);
         let fill = if selected {
             Palette::BLUE_SOFT
-        } else {
+        } else if response.hovered() {
             mix_color(Palette::SURFACE, Palette::SURFACE_HOVER, hover)
+        } else {
+            egui::Color32::TRANSPARENT
         };
-        if selected || response.hovered() {
-            ui.painter().rect_filled(rect, 10.0, fill);
+
+        ui.painter()
+            .rect_filled(rect.shrink(1.0), egui::CornerRadius::same(8), fill);
+        if selected {
+            ui.painter().rect_stroke(
+                rect.shrink(1.0),
+                egui::CornerRadius::same(8),
+                egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT),
+                egui::StrokeKind::Inside,
+            );
         }
+
         let icon_color = if selected { Palette::BLUE_HOVER } else { Palette::MUTED };
         draw_nav_icon(
             ui.painter(),
-            rect.left_center() + egui::vec2(18.0, 0.0),
+            rect.left_center() + egui::vec2(17.0, 0.0),
             icon,
             icon_color,
         );
         ui.painter().text(
-            rect.left_center() + egui::vec2(40.0, 0.0),
+            rect.left_center() + egui::vec2(36.0, 0.0),
             egui::Align2::LEFT_CENTER,
             title,
             egui::FontId::proportional(t::BODY),
             if selected { Palette::TEXT } else { Palette::MUTED },
         );
+
         if selected {
-            let underline = egui::Rect::from_min_size(
-                egui::pos2(rect.left() + 13.0, rect.bottom() - 3.0),
-                egui::vec2(rect.width() - 26.0, 3.0),
+            let indicator = egui::Rect::from_min_size(
+                egui::pos2(rect.center().x - 18.0, rect.bottom() - 3.0),
+                egui::vec2(36.0, 2.0),
             );
-            ui.painter().rect_filled(underline, 2.0, Palette::BLUE);
+            ui.painter().rect_filled(indicator, 1.0, Palette::BLUE);
         }
+
         let tooltip = match title {
             "Обзор" => "Сводка системы, загрузка CPU/RAM и быстрый доступ к разделам.",
-            "Оптимизация" => "Каталог параметров Windows. Здесь можно изучить твик, увидеть его область действия и применить или откатить изменение.",
-            "ОЗУ" => "Мониторинг памяти и список приложений, которые разрешено мягко закрывать после простоя при высокой нагрузке RAM.",
+            "Оптимизация" => "Каталог параметров Windows. Изучайте назначение твиков, применяйте их и выполняйте откат.",
+            "ОЗУ" => "Мониторинг памяти и настройка списка приложений, которые разрешено мягко закрывать.",
             "Журнал" => "История операций HertzTune и сведения о выполненных изменениях.",
             "Настройки" => "Параметры приложения и обновления HertzTune.",
             _ => "Открыть раздел HertzTune.",

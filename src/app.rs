@@ -145,17 +145,6 @@ impl HertzTuneApp {
 
     fn home(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            if let Some(logo) = &self.logo {
-                egui::Frame::new()
-                    .fill(crate::visual::Palette::BLUE_SOFT)
-                    .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
-                    .corner_radius(egui::CornerRadius::same(16))
-                    .inner_margin(egui::Margin::same(7))
-                    .show(ui, |ui| {
-                        ui.add(egui::Image::new((logo.id(), egui::vec2(58.0, 58.0))));
-                    });
-                ui.add_space(13.0);
-            }
             ui.vertical(|ui| {
                 kicker(ui, "01 / SYSTEM OVERVIEW");
                 ui.add_space(4.0);
@@ -926,88 +915,80 @@ impl eframe::App for HertzTuneApp {
                     egui::Frame::new()
                         .fill(crate::visual::Palette::SURFACE)
                         .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
-                        .inner_margin(egui::Margin::symmetric(22, 11)),
+                        .inner_margin(egui::Margin::symmetric(22, 10)),
                 )
                 .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
                         ui.horizontal(|ui| {
-                            if let Some(logo) = &self.logo {
-                                ui.add(egui::Image::new((logo.id(), egui::vec2(44.0, 44.0))));
-                            }
-                            ui.vertical(|ui| {
-                                ui.label(
-                                    egui::RichText::new("HertzTune")
-                                        .size(14.0)
-                                        .strong()
-                                        .color(crate::visual::Palette::TEXT),
-                                );
-                                ui.label(
-                                    egui::RichText::new("PERFORMANCE TOOLKIT")
-                                        .size(7.0)
-                                        .color(crate::visual::Palette::MUTED),
+                            ui.horizontal(|ui| {
+                                if let Some(logo) = &self.logo {
+                                    ui.add(egui::Image::new((logo.id(), egui::vec2(38.0, 38.0))));
+                                }
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("HertzTune")
+                                            .size(15.0)
+                                            .strong()
+                                            .color(crate::visual::Palette::TEXT),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new("WINDOWS PERFORMANCE SUITE")
+                                            .size(8.0)
+                                            .strong()
+                                            .color(crate::visual::Palette::MUTED),
+                                    );
+                                });
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                crate::visual::status_pill(
+                                    ui,
+                                    "●  ЛОКАЛЬНАЯ СЕССИЯ",
+                                    crate::visual::Palette::SUCCESS,
                                 );
                             });
                         });
-                        ui.add_space(18.0);
-                        ui.separator();
-                        ui.add_space(8.0);
-                        if crate::visual::HertzRender::top_nav_item(
-                            ui,
-                            "grid",
-                            "Обзор",
-                            self.page == Page::Home,
-                        ) {
-                            self.navigate(Page::Home);
-                        }
-                        if crate::visual::HertzRender::top_nav_item(
-                            ui,
-                            "sliders",
-                            "Оптимизация",
-                            self.page == Page::Tweaks,
-                        ) {
-                            self.navigate(Page::Tweaks);
-                        }
-                        if crate::visual::HertzRender::top_nav_item(
-                            ui,
-                            "ram",
-                            "ОЗУ",
-                            self.page == Page::Ram,
-                        ) {
-                            self.navigate(Page::Ram);
-                        }
-                        if crate::visual::HertzRender::top_nav_item(
-                            ui,
-                            "history",
-                            "Журнал",
-                            self.page == Page::History,
-                        ) {
-                            self.navigate(Page::History);
-                        }
-                        if crate::visual::HertzRender::top_nav_item(
-                            ui,
-                            "settings",
-                            "Настройки",
-                            self.page == Page::Settings,
-                        ) {
-                            self.navigate(Page::Settings);
-                        }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            egui::Frame::new()
-                                .fill(crate::visual::Palette::BLUE_SOFT)
-                                .stroke(egui::Stroke::new(
-                                    1.0_f32,
-                                    crate::visual::Palette::BORDER_ACCENT,
-                                ))
-                                .corner_radius(egui::CornerRadius::same(9))
-                                .inner_margin(egui::Margin::symmetric(9, 5))
-                                .show(ui, |ui| {
-                                    ui.label(
-                                        egui::RichText::new("●  ЛОКАЛЬНАЯ СЕССИЯ")
-                                            .size(crate::visual::t::KICKER)
-                                            .strong()
-                                            .color(crate::visual::Palette::BLUE),
-                                    );
-                                });
+                        ui.add_space(9.0);
+                        ui.horizontal(|ui| {
+                            if crate::visual::HertzRender::top_tab_item(
+                                ui,
+                                "grid",
+                                "Обзор",
+                                self.page == Page::Home,
+                            ) {
+                                self.navigate(Page::Home);
+                            }
+                            if crate::visual::HertzRender::top_tab_item(
+                                ui,
+                                "sliders",
+                                "Оптимизация",
+                                self.page == Page::Tweaks,
+                            ) {
+                                self.navigate(Page::Tweaks);
+                            }
+                            if crate::visual::HertzRender::top_tab_item(
+                                ui,
+                                "ram",
+                                "ОЗУ",
+                                self.page == Page::Ram,
+                            ) {
+                                self.navigate(Page::Ram);
+                            }
+                            if crate::visual::HertzRender::top_tab_item(
+                                ui,
+                                "history",
+                                "Журнал",
+                                self.page == Page::History,
+                            ) {
+                                self.navigate(Page::History);
+                            }
+                            if crate::visual::HertzRender::top_tab_item(
+                                ui,
+                                "settings",
+                                "Настройки",
+                                self.page == Page::Settings,
+                            ) {
+                                self.navigate(Page::Settings);
+                            }
                         });
                     });
                 });
