@@ -1,5 +1,5 @@
 #define AppName "HertzTune"
-#define AppVersion "0.1.8"
+#define AppVersion "0.1.9"
 #define AppExe "hertztune.exe"
 
 [Setup]
