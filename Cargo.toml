@@ -1,6 +1,6 @@
 [package]
 name = "hertztune"
-version = "0.1.17"
+version = "0.1.18"
 edition = "2021"
 description = "Windows performance and latency toolkit"
 license = "MIT"
@@ -15,7 +15,8 @@ thiserror = "2"
 directories = "6"
 chrono = { version = "0.4", features = ["serde"] }
 sysinfo = { version = "0.37.2", default-features = false, features = ["system"] }
-self_update = { version = "1.3.4", features = ["checksums"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
+sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"

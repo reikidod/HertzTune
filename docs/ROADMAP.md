@@ -16,6 +16,7 @@
 - [x] История операций
 - [x] Предупреждение при первом запуске
 - [x] Windows CI и release workflow для portable ZIP и Inno Setup
+- [x] Тихое обновление установленной версии через Inno Setup и portable EXE без консольного окна
 - [x] README и статический landing page
 - [ ] Проверка на реальных системах Windows 10 и Windows 11
 - [ ] Полная матрица тестов отката, включая внешнее изменение значения между apply и revert

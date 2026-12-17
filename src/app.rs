@@ -38,8 +38,8 @@ pub struct HertzTuneApp {
     maintenance_notice: String,
     update_status: String,
     update_running: bool,
-    update_receiver: std::sync::mpsc::Receiver<String>,
-    update_sender: std::sync::mpsc::Sender<String>,
+    update_receiver: std::sync::mpsc::Receiver<crate::updater::UpdateResult>,
+    update_sender: std::sync::mpsc::Sender<crate::updater::UpdateResult>,
     logo: Option<egui::TextureHandle>,
 }
 
@@ -804,16 +804,17 @@ impl HertzTuneApp {
                 ui.label(egui::RichText::new(format!("HertzTune {}", env!("CARGO_PKG_VERSION"))).size(17.0).strong());
                 if ui.add_enabled(!self.update_running, egui::Button::new("ПРОВЕРИТЬ И ОБНОВИТЬ")).clicked() {
                     self.update_running = true;
-                    self.update_status = "Проверка GitHub Releases…".into();
+                    self.update_status = "Проверка релиза и подготовка тихого обновления…".into();
                     let sender = self.update_sender.clone();
                     std::thread::spawn(move || {
-                        let message = crate::updater::install_latest().unwrap_or_else(|error| error);
-                        let _ = sender.send(message);
+                        let result = crate::updater::install_latest()
+                            .unwrap_or_else(crate::updater::UpdateResult::Status);
+                        let _ = sender.send(result);
                     });
                 }
             });
             ui.label(egui::RichText::new(&self.update_status).size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
-            ui.label("Обновление выполняется в фоновом потоке; после установки перезапустите приложение.");
+            ui.label("Установленная версия переустанавливается через Inno Setup без окон; portable-версия обновляет только EXE. После установки HertzTune запускается автоматически.");
         });
         ui.add_space(10.0);
         crate::visual::card().show(ui, |ui| {
@@ -1420,8 +1421,19 @@ impl eframe::App for HertzTuneApp {
             self.refresh_tweak_status();
         }
         if let Ok(message) = self.update_receiver.try_recv() {
-            self.update_status = message;
-            self.update_running = false;
+            match message {
+                crate::updater::UpdateResult::Status(message) => {
+                    self.update_status = message;
+                    self.update_running = false;
+                }
+                crate::updater::UpdateResult::Restarting(message) => {
+                    self.update_status = message;
+                    self.update_running = false;
+                    // Внешний помощник дождётся завершения этого процесса и выполнит обновление.
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    return;
+                }
+            }
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         if self.risk_acknowledged {
