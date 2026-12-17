@@ -18,6 +18,8 @@ pub struct HertzTuneApp {
     page: Page,
     page_transition_id: u64,
     catalog: Vec<Tweak>,
+    tweak_status: std::collections::HashMap<&'static str, (bool, bool)>,
+    status_refreshed_at: std::time::Instant,
     selected_category: Option<Category>,
     notice: String,
     confirm_id: Option<String>,
@@ -39,6 +41,17 @@ impl HertzTuneApp {
         }
     }
 
+    fn refresh_tweak_status(&mut self) {
+        let mut statuses = std::collections::HashMap::with_capacity(self.catalog.len());
+        for tweak in &self.catalog {
+            let has_backup = matches!(persistence::load_backup(tweak.id), Ok(Some(_)));
+            let is_applied = has_backup && matches!(engine::is_applied(tweak), Ok(true));
+            statuses.insert(tweak.id, (has_backup, is_applied));
+        }
+        self.tweak_status = statuses;
+        self.status_refreshed_at = std::time::Instant::now();
+    }
+
     pub fn new(ctx: &egui::Context) -> Self {
         let config = persistence::load_config().unwrap_or_default();
         let (update_sender, update_receiver) = std::sync::mpsc::channel();
@@ -58,10 +71,12 @@ impl HertzTuneApp {
                 egui::TextureOptions::LINEAR,
             )
         });
-        Self {
+        let mut app = Self {
             page: Page::Home,
             page_transition_id: 0,
             catalog: model::catalog(),
+            tweak_status: std::collections::HashMap::new(),
+            status_refreshed_at: std::time::Instant::now(),
             selected_category: None,
             notice: "Готов к работе. Сначала изучите описание каждого параметра.".into(),
             confirm_id: None,
@@ -73,7 +88,9 @@ impl HertzTuneApp {
             update_receiver,
             update_sender,
             logo,
-        }
+        };
+        app.refresh_tweak_status();
+        app
     }
 
     fn disclaimer(&mut self, ui: &mut egui::Ui) {
@@ -411,8 +428,11 @@ impl HertzTuneApp {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 for (index, tweak) in list.iter().enumerate() {
-                    let has_backup = matches!(persistence::load_backup(tweak.id), Ok(Some(_)));
-                    let is_applied = matches!(engine::is_applied(tweak), Ok(true));
+                    let (has_backup, is_applied) = self
+                        .tweak_status
+                        .get(tweak.id)
+                        .copied()
+                        .unwrap_or((false, false));
                     let row_fill = if index % 2 == 0 {
                         crate::visual::Palette::SURFACE
                     } else {
@@ -753,6 +773,9 @@ impl eframe::App for HertzTuneApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         crate::visual::HertzRender::paint_canvas(ctx);
         self.monitor.refresh_if_due();
+        if self.status_refreshed_at.elapsed() >= std::time::Duration::from_secs(2) {
+            self.refresh_tweak_status();
+        }
         if let Ok(message) = self.update_receiver.try_recv() {
             self.update_status = message;
             self.update_running = false;
@@ -942,6 +965,7 @@ impl eframe::App for HertzTuneApp {
                                 Err(error)=>format!("Операция не выполнена: {error}"),
                             };
                         }
+                        self.refresh_tweak_status();
                         self.confirm_id=None;
                     }
                     if ui.button("Отмена").clicked() {self.confirm_id=None;}
