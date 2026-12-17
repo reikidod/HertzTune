@@ -16,8 +16,6 @@ pub enum TweakError {
     Registry(String),
     #[error("Настройка уже имеет резервную копию; сначала выполните откат")]
     AlreadyApplied,
-    #[error("Нет резервной копии для отката")]
-    NoBackup,
     #[error(
         "Текущее значение изменилось после применения. Откат отменён, резервная копия сохранена."
     )]
@@ -39,6 +37,17 @@ pub fn apply(tweak: &Tweak) -> Result<(), TweakError> {
         ),
     };
 
+    if persistence::load_backup(tweak.id)
+        .map_err(|e| TweakError::Backup(e.to_string()))?
+        .is_some()
+    {
+        return if is_applied(tweak)? {
+            Ok(())
+        } else {
+            Err(TweakError::AlreadyApplied)
+        };
+    }
+
     let root = registry_root(tweak.hive);
     let key = root
         .open_subkey_with_flags(
@@ -47,13 +56,6 @@ pub fn apply(tweak: &Tweak) -> Result<(), TweakError> {
         )
         .or_else(|_| root.create_subkey(tweak.key_path).map(|x| x.0))
         .map_err(|e| TweakError::Registry(e.to_string()))?;
-
-    if persistence::load_backup(tweak.id)
-        .map_err(|e| TweakError::Backup(e.to_string()))?
-        .is_some()
-    {
-        return Err(TweakError::AlreadyApplied);
-    }
 
     let previous = match key.get_raw_value(tweak.value_name) {
         Ok(raw) => {
@@ -166,9 +168,11 @@ pub fn apply(_: &Tweak) -> Result<(), TweakError> {
 #[cfg(windows)]
 pub fn revert(tweak: &Tweak) -> Result<(), TweakError> {
     use winreg::reg_value::RegValue;
-    let record = persistence::load_backup(tweak.id)
+    let Some(record) = persistence::load_backup(tweak.id)
         .map_err(|e| TweakError::Backup(e.to_string()))?
-        .ok_or(TweakError::NoBackup)?;
+    else {
+        return Ok(());
+    };
     let root = registry_root(tweak.hive);
     let key = root
         .open_subkey_with_flags(
