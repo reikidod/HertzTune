@@ -6,7 +6,7 @@ use crate::{
 };
 use eframe::egui;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Page {
     Home,
     Tweaks,
@@ -16,6 +16,7 @@ enum Page {
 
 pub struct HertzTuneApp {
     page: Page,
+    page_transition_id: u64,
     catalog: Vec<Tweak>,
     selected_category: Option<Category>,
     notice: String,
@@ -31,6 +32,13 @@ pub struct HertzTuneApp {
 }
 
 impl HertzTuneApp {
+    fn navigate(&mut self, page: Page) {
+        if self.page != page {
+            self.page = page;
+            self.page_transition_id = self.page_transition_id.wrapping_add(1);
+        }
+    }
+
     pub fn new(ctx: &egui::Context) -> Self {
         let config = persistence::load_config().unwrap_or_default();
         let (update_sender, update_receiver) = std::sync::mpsc::channel();
@@ -52,6 +60,7 @@ impl HertzTuneApp {
         });
         Self {
             page: Page::Home,
+            page_transition_id: 0,
             catalog: model::catalog(),
             selected_category: None,
             notice: "Готов к работе. Сначала изучите описание каждого параметра.".into(),
@@ -148,7 +157,7 @@ impl HertzTuneApp {
                 ui.label(egui::RichText::new("Выберите отдельные параметры Windows и применяйте только нужные изменения.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
                 ui.add_space(13.0);
                 if crate::visual::button_primary(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
-                    self.page = Page::Tweaks;
+                    self.navigate(Page::Tweaks);
                 }
                 ui.add_space(9.0);
                 ui.label(egui::RichText::new(format!("{} доступных параметров", self.catalog.len())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
@@ -179,7 +188,7 @@ impl HertzTuneApp {
                 ui.label(egui::RichText::new("Исходные значения сохраняются перед поддерживаемыми операциями.").size(crate::visual::t::BODY).color(crate::visual::Palette::MUTED));
                 ui.add_space(14.0);
                 if ui.add_sized([ui.available_width(), 35.0], egui::Button::new("ОТКРЫТЬ ЖУРНАЛ  →")).clicked() {
-                    self.page = Page::History;
+                    self.navigate(Page::History);
                 }
                 ui.add_space(7.0);
                 ui.label(egui::RichText::new("Доступен откат сохранённых состояний").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
@@ -250,7 +259,7 @@ impl HertzTuneApp {
                     )
                     .clicked()
                 {
-                    self.page = Page::Tweaks;
+                    self.navigate(Page::Tweaks);
                 }
             });
             crate::visual::card().show(&mut columns[1], |ui| {
@@ -347,6 +356,10 @@ impl HertzTuneApp {
                     (Some(Category::Input), "ВВОД"),
                     (Some(Category::Windows), "WINDOWS"),
                     (Some(Category::Accessibility), "ДОСТУПНОСТЬ"),
+                    (Some(Category::Network), "СЕТЬ"),
+                    (Some(Category::System), "СИСТЕМА"),
+                    (Some(Category::Visual), "ВИЗУАЛ"),
+                    (Some(Category::Privacy), "ПРИВАТНОСТЬ"),
                 ];
                 for (category, label) in filters {
                     let selected = self.selected_category == category;
@@ -415,17 +428,46 @@ impl HertzTuneApp {
                                     egui::vec2((ui.available_width() * 0.52).max(190.0), 52.0),
                                     egui::Layout::top_down(egui::Align::Min),
                                     |ui| {
+                                        let tooltip = format!(
+                                            "{}\n\nРаздел реестра: {}\\{}\nПараметр: {} = {} ({:?})\nДоказательность: {}\n{}\n{}",
+                                            tweak.details,
+                                            tweak.hive.label(),
+                                            tweak.key_path,
+                                            tweak.value_name,
+                                            tweak.enabled_data,
+                                            tweak.value_type,
+                                            tweak.evidence.label(),
+                                            tweak.evidence_note,
+                                            tweak.warning.unwrap_or("Дополнительные ограничения не указаны."),
+                                        );
                                         ui.label(
                                             egui::RichText::new(tweak.name)
                                                 .size(crate::visual::t::LABEL)
                                                 .strong()
                                                 .color(crate::visual::Palette::TEXT),
-                                        );
+                                        )
+                                        .on_hover_text(tooltip.clone());
                                         ui.label(
                                             egui::RichText::new(tweak.description)
                                                 .size(crate::visual::t::CAPTION)
                                                 .color(crate::visual::Palette::MUTED),
-                                        );
+                                        )
+                                        .on_hover_text("Наведите на название или значок ⓘ, чтобы увидеть путь реестра, эффект и ограничения.");
+                                        ui.horizontal(|ui| {
+                                            ui.label(
+                                                egui::RichText::new("ⓘ")
+                                                    .size(crate::visual::t::CAPTION)
+                                                    .color(crate::visual::Palette::BLUE),
+                                            )
+                                            .on_hover_text(tooltip);
+                                            if tweak.requires_reboot {
+                                                ui.label(
+                                                    egui::RichText::new("ТРЕБУЕТ ПЕРЕЗАГРУЗКИ")
+                                                        .size(9.0)
+                                                        .color(crate::visual::Palette::WARNING),
+                                                );
+                                            }
+                                        });
                                     },
                                 );
                                 ui.separator();
@@ -448,7 +490,12 @@ impl HertzTuneApp {
                                             ))
                                             .size(crate::visual::t::KICKER)
                                             .color(crate::visual::Palette::MUTED),
-                                        );
+                                        )
+                                        .on_hover_text(format!(
+                                            "{}. {}",
+                                            tweak.evidence.label(),
+                                            tweak.evidence_note
+                                        ));
                                     },
                                 );
                                 ui.separator();
@@ -540,7 +587,7 @@ impl HertzTuneApp {
             if ui.button("Показать предупреждение снова").clicked() {
                 self.risk_acknowledged = false;
                 self.risk_checked = false;
-                self.page = Page::Home;
+                self.navigate(Page::Home);
                 if let Err(error) = persistence::save_config(&persistence::AppConfig {
                     risk_acknowledged: false,
                 }) {
@@ -742,7 +789,7 @@ impl eframe::App for HertzTuneApp {
                             "Обзор",
                             self.page == Page::Home,
                         ) {
-                            self.page = Page::Home;
+                            self.navigate(Page::Home);
                         }
                         if crate::visual::HertzRender::top_nav_item(
                             ui,
@@ -750,7 +797,7 @@ impl eframe::App for HertzTuneApp {
                             "Оптимизация",
                             self.page == Page::Tweaks,
                         ) {
-                            self.page = Page::Tweaks;
+                            self.navigate(Page::Tweaks);
                         }
                         if crate::visual::HertzRender::top_nav_item(
                             ui,
@@ -758,7 +805,7 @@ impl eframe::App for HertzTuneApp {
                             "Журнал",
                             self.page == Page::History,
                         ) {
-                            self.page = Page::History;
+                            self.navigate(Page::History);
                         }
                         if crate::visual::HertzRender::top_nav_item(
                             ui,
@@ -766,7 +813,7 @@ impl eframe::App for HertzTuneApp {
                             "Настройки",
                             self.page == Page::Settings,
                         ) {
-                            self.page = Page::Settings;
+                            self.navigate(Page::Settings);
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             egui::Frame::new()
@@ -837,7 +884,7 @@ impl eframe::App for HertzTuneApp {
                     egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
-                            ui.add_space(18.0);
+                            ui.add_space(18.0 + (1.0 - transition) * 14.0);
                             match self.page {
                                 Page::Home => self.home(ui),
                                 Page::Tweaks => self.tweaks(ui),
@@ -852,12 +899,27 @@ impl eframe::App for HertzTuneApp {
         if let Some(request) = self.confirm_id.clone() {
             let mut open = true;
             egui::Window::new("Подтверждение операции").open(&mut open).collapsible(false).show(ctx,|ui| {
-                ui.label("Изменение затронет реестр текущего пользователя. Перед записью будет создана резервная копия.");
+                let mut parts = request.splitn(2, ':');
+                let action = parts.next().unwrap_or("");
+                let id = parts.next().unwrap_or("");
+                if let Some(tweak) = self.catalog.iter().find(|t| t.id == id) {
+                    ui.label(format!("Область: {}", tweak.hive.label()));
+                    ui.label(format!("Изменение: {}", tweak.description));
+                    ui.label(format!("Реестр: {}\\{}\\{}", match tweak.hive {
+                        crate::model::RegistryHive::CurrentUser => "HKCU",
+                        crate::model::RegistryHive::LocalMachine => "HKLM",
+                    }, tweak.key_path, tweak.value_name));
+                    ui.label(format!("Доказательность: {}. {}", tweak.evidence.label(), tweak.evidence_note));
+                    if let Some(warning) = tweak.warning {
+                        ui.colored_label(crate::visual::Palette::WARNING, warning);
+                    }
+                    if tweak.requires_reboot {
+                        ui.colored_label(crate::visual::Palette::WARNING, "Для полного применения требуется перезагрузка Windows.");
+                    }
+                    ui.label("Перед записью будет сохранено исходное значение реестра.");
+                }
                 ui.horizontal(|ui| {
                     if ui.button("Подтвердить").clicked() {
-                        let mut parts=request.splitn(2,':');
-                        let action=parts.next().unwrap_or("");
-                        let id=parts.next().unwrap_or("");
                         if let Some(tweak)=self.catalog.iter().find(|t|t.id==id) {
                             let result=if action=="apply" {engine::apply(tweak)} else {engine::revert(tweak)};
                             self.notice=match result {
