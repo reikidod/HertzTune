@@ -28,7 +28,7 @@ pub enum TweakError {
 
 #[cfg(windows)]
 pub fn apply(tweak: &Tweak) -> Result<(), TweakError> {
-    use winreg::{enums::RegType, RegKey};
+    use winreg::enums::RegType;
     let desired = match tweak.value_type {
         ValueType::String => None,
         ValueType::Dword => Some(
@@ -129,7 +129,7 @@ pub fn is_applied(tweak: &Tweak) -> Result<bool, TweakError> {
     else {
         return Ok(false);
     };
-    let root = RegKey::predef(HKEY_CURRENT_USER);
+    let root = registry_root(tweak.hive);
     let key = root
         .open_subkey_with_flags(&record.key_path, winreg::enums::KEY_READ)
         .map_err(|e| TweakError::Registry(e.to_string()))?;
@@ -169,7 +169,7 @@ pub fn revert(tweak: &Tweak) -> Result<(), TweakError> {
     let record = persistence::load_backup(tweak.id)
         .map_err(|e| TweakError::Backup(e.to_string()))?
         .ok_or(TweakError::NoBackup)?;
-    let root = RegKey::predef(HKEY_CURRENT_USER);
+    let root = registry_root(tweak.hive);
     let key = root
         .open_subkey_with_flags(
             &record.key_path,
