@@ -5,6 +5,7 @@ mod engine;
 mod model;
 mod monitor;
 mod persistence;
+mod ram;
 mod updater;
 pub mod visual;
 

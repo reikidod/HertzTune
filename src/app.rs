@@ -1,4 +1,5 @@
 use crate::monitor::SystemMonitor;
+use crate::ram::RamManager;
 use crate::{
     engine,
     model::{self, Category, Tweak},
@@ -12,6 +13,7 @@ enum Page {
     Tweaks,
     History,
     Settings,
+    Ram,
 }
 
 pub struct HertzTuneApp {
@@ -27,6 +29,7 @@ pub struct HertzTuneApp {
     risk_acknowledged: bool,
     risk_checked: bool,
     monitor: SystemMonitor,
+    ram: RamManager,
     update_status: String,
     update_running: bool,
     update_receiver: std::sync::mpsc::Receiver<String>,
@@ -51,6 +54,13 @@ impl HertzTuneApp {
         }
         self.tweak_status = statuses;
         self.status_refreshed_at = std::time::Instant::now();
+    }
+
+    fn save_ram_config(&mut self) {
+        match persistence::save_ram_config(self.ram.config()) {
+            Ok(()) => self.notice = "Настройки помощника ОЗУ сохранены.".into(),
+            Err(error) => self.notice = format!("Не удалось сохранить настройки ОЗУ: {error}"),
+        }
     }
 
     pub fn new(ctx: &egui::Context) -> Self {
@@ -85,6 +95,7 @@ impl HertzTuneApp {
             risk_acknowledged: config.risk_acknowledged,
             risk_checked: false,
             monitor: SystemMonitor::new(),
+            ram: RamManager::new(persistence::load_ram_config().unwrap_or_default()),
             update_status: "Ожидает проверки.".into(),
             update_running: false,
             update_receiver,
@@ -92,6 +103,7 @@ impl HertzTuneApp {
             logo,
         };
         app.refresh_tweak_status();
+        app.ram.refresh_now();
         app
     }
 
@@ -136,7 +148,7 @@ impl HertzTuneApp {
             if let Some(logo) = &self.logo {
                 egui::Frame::new()
                     .fill(crate::visual::Palette::BLUE_SOFT)
-                    .stroke(egui::Stroke::new(1.0, crate::visual::Palette::BORDER_ACCENT))
+                    .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER_ACCENT))
                     .corner_radius(egui::CornerRadius::same(16))
                     .inner_margin(egui::Margin::same(7))
                     .show(ui, |ui| {
@@ -172,6 +184,9 @@ impl HertzTuneApp {
                     }
                     if crate::visual::button_ghost(ui, "ЖУРНАЛ").clicked() {
                         self.navigate(Page::History);
+                    }
+                    if crate::visual::button_ghost(ui, "ОПТИМИЗАЦИЯ ОЗУ").clicked() {
+                        self.navigate(Page::Ram);
                     }
                 });
                 ui.add_space(9.0);
@@ -296,7 +311,7 @@ impl HertzTuneApp {
         ui.add_space(12.0);
         egui::Frame::new()
             .fill(crate::visual::Palette::SURFACE_RAISED)
-            .stroke(egui::Stroke::new(1.0, crate::visual::Palette::BORDER))
+            .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
             .corner_radius(egui::CornerRadius::same(9))
             .inner_margin(egui::Margin::symmetric(13, 9))
             .show(ui, |ui| {
@@ -601,6 +616,160 @@ impl HertzTuneApp {
         });
     }
 
+    fn ram_assistant(&mut self, ui: &mut egui::Ui) {
+        crate::visual::page_header(
+            ui,
+            "04 / LIVE MEMORY ASSISTANT",
+            "Оптимизация оперативной памяти",
+            "Контролируйте приложения в реальном времени и освобождайте RAM только там, где это действительно разрешено.",
+        );
+        ui.add_space(14.0);
+
+        let used_mb = self.ram.used_memory_mb();
+        let total_mb = self.ram.total_memory_mb();
+        let available_mb = self.ram.available_memory_mb();
+        let usage = self.ram.memory_fraction();
+        let usage_percent = (usage * 100.0).round() as u32;
+        ui.columns(3, |columns| {
+            crate::visual::card().show(&mut columns[0], |ui| {
+                crate::visual::eyebrow(ui, "ЗАНЯТО ОЗУ");
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new(format!("{:.1} ГБ", used_mb as f64 / 1024.0)).size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new(format!("{usage_percent}% от общего объёма")).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                crate::visual::HertzRender::meter(ui, usage, crate::visual::Palette::BLUE, 8.0);
+            });
+            crate::visual::card().show(&mut columns[1], |ui| {
+                crate::visual::eyebrow(ui, "ДОСТУПНО");
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new(format!("{:.1} ГБ", available_mb as f64 / 1024.0)).size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::SUCCESS));
+                ui.label(egui::RichText::new("Физическая память, доступная Windows").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            });
+            crate::visual::card().show(&mut columns[2], |ui| {
+                crate::visual::eyebrow(ui, "ВСЕГО УСТАНОВЛЕНО");
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new(format!("{:.1} ГБ", total_mb as f64 / 1024.0)).size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new(format!("{} приложений с открытыми окнами", self.ram.processes().len())).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            });
+        });
+
+        ui.add_space(12.0);
+        let mut config = self.ram.config().clone();
+        let original_config = config.clone();
+        crate::visual::card_accent().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                crate::visual::eyebrow(ui, "ПРАВИЛА ПОМОЩНИКА");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if crate::visual::button_ghost(ui, "СКАНИРОВАТЬ СЕЙЧАС").clicked() {
+                        self.ram.refresh_now();
+                    }
+                });
+            });
+            ui.add_space(7.0);
+            ui.checkbox(
+                &mut config.auto_close_enabled,
+                "Автоматически просить закрыть выбранные приложения при нехватке памяти",
+            );
+            ui.label(egui::RichText::new("По умолчанию выключено. Помощник затрагивает только приложения, для которых вы сняли отметку «Оставить», и только при достижении порога занятой RAM.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            ui.add_space(10.0);
+            ui.columns(3, |columns| {
+                columns[0].vertical(|ui| {
+                    ui.label(egui::RichText::new(format!("Неактивность: {} мин", config.idle_minutes)).size(crate::visual::t::LABEL).strong().color(crate::visual::Palette::TEXT));
+                    ui.add(egui::Slider::new(&mut config.idle_minutes, 5..=240).step_by(5.0).show_value(false));
+                    ui.label(egui::RichText::new("Сколько приложение должно быть вне фокуса").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                });
+                columns[1].vertical(|ui| {
+                    ui.label(egui::RichText::new(format!("Порог памяти: {}%", config.memory_pressure_percent)).size(crate::visual::t::LABEL).strong().color(crate::visual::Palette::TEXT));
+                    ui.add(egui::Slider::new(&mut config.memory_pressure_percent, 60..=95).show_value(false));
+                    ui.label(egui::RichText::new("Автодействие только при высокой загрузке RAM").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                });
+                columns[2].vertical(|ui| {
+                    ui.label(egui::RichText::new(format!("Минимум на приложение: {} МБ", config.min_memory_mb)).size(crate::visual::t::LABEL).strong().color(crate::visual::Palette::TEXT));
+                    ui.add(egui::Slider::new(&mut config.min_memory_mb, 100..=4096).step_by(50.0).show_value(false));
+                    ui.label(egui::RichText::new("Маленькие приложения не будут кандидатом").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                });
+            });
+        });
+        if config != original_config {
+            self.ram.set_config(config);
+            self.save_ram_config();
+        }
+
+        ui.add_space(12.0);
+        crate::visual::card().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new("Опросник запущенных приложений").size(crate::visual::t::TITLE).strong().color(crate::visual::Palette::TEXT));
+                    ui.label(egui::RichText::new("Отметьте, что нужно всегда оставлять открытым. По умолчанию все приложения защищены от автоматического закрытия.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    crate::visual::status_pill(ui, "ТОЛЬКО WM_CLOSE", crate::visual::Palette::SUCCESS);
+                });
+            });
+            ui.add_space(8.0);
+            ui.colored_label(crate::visual::Palette::WARNING, "Важно: фоновая загрузка, музыка, рендер или синхронизация могут продолжаться даже без активного окна. Оставляйте такие приложения защищёнными.");
+            ui.label(egui::RichText::new("Время простоя отсчитывается с момента первого обнаружения приложения HertzTune. Системные процессы защищены. Принудительное завершение процесса не используется: приложение само решает, можно ли закрыться, и может показать запрос на сохранение данных.").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            ui.add_space(9.0);
+
+            let processes = self.ram.processes().to_vec();
+            if processes.is_empty() {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(22.0);
+                    ui.label(egui::RichText::new("Открытые приложения не обнаружены").size(crate::visual::t::BODY).strong().color(crate::visual::Palette::TEXT));
+                    ui.label(egui::RichText::new("Откройте нужные программы и нажмите «Сканировать сейчас».").size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                    ui.add_space(22.0);
+                });
+            } else {
+                for process in processes {
+                    let protected = process.protected || self.ram.is_protected(&process.name);
+                    let mut keep = self.ram.is_kept(&process.name);
+                    egui::Frame::new()
+                        .fill(crate::visual::Palette::SURFACE_RAISED)
+                        .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+                        .corner_radius(egui::CornerRadius::same(9))
+                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.label(egui::RichText::new(&process.name).size(crate::visual::t::BODY).strong().color(crate::visual::Palette::TEXT));
+                                    ui.label(egui::RichText::new(format!("PID {} · {} мин без фокуса", process.pid, process.idle_seconds / 60)).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                                });
+                                ui.separator();
+                                ui.label(egui::RichText::new(format!("{:.0} МБ", process.memory_mb)).size(crate::visual::t::LABEL).strong().color(crate::visual::Palette::BLUE));
+                                ui.label(egui::RichText::new(format!("CPU {:.1}%", process.cpu_usage)).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+                                let keep_response = ui.add_enabled(!protected, egui::Checkbox::new(&mut keep, "Оставить"));
+                                if keep_response.changed() {
+                                    self.ram.set_process_kept(&process.name, keep);
+                                    self.save_ram_config();
+                                }
+                                if protected {
+                                    crate::visual::status_pill(ui, "ЗАЩИЩЕНО", crate::visual::Palette::SUCCESS);
+                                } else if process.close_requested {
+                                    crate::visual::status_pill(ui, "ЗАПРОС ОТПРАВЛЕН", crate::visual::Palette::WARNING);
+                                } else if self.ram.is_selected_for_close(&process.name) {
+                                    crate::visual::status_pill(ui, "В СПИСКЕ", crate::visual::Palette::BLUE);
+                                }
+                                if ui.add_enabled(!protected && !process.close_requested, egui::Button::new("Закрыть сейчас")).clicked() {
+                                    self.notice = match self.ram.request_close_now(process.pid) {
+                                        Ok(()) => format!("Приложению {} отправлен мягкий запрос на закрытие.", process.name),
+                                        Err(error) => format!("Не удалось отправить запрос: {error}"),
+                                    };
+                                }
+                            });
+                        });
+                    ui.add_space(4.0);
+                }
+            }
+        });
+
+        ui.add_space(10.0);
+        crate::visual::card().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("Последнее действие").size(crate::visual::t::LABEL).strong().color(crate::visual::Palette::TEXT));
+                ui.label(egui::RichText::new(self.ram.last_action()).size(crate::visual::t::CAPTION).color(crate::visual::Palette::MUTED));
+            });
+        });
+    }
+
     fn history(&mut self, ui: &mut egui::Ui) {
         crate::visual::page_header(
             ui,
@@ -742,6 +911,7 @@ impl eframe::App for HertzTuneApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         crate::visual::HertzRender::paint_canvas(ctx);
         self.monitor.refresh_if_due();
+        self.ram.refresh_if_due();
         if self.status_refreshed_at.elapsed() >= std::time::Duration::from_secs(2) {
             self.refresh_tweak_status();
         }
@@ -796,6 +966,14 @@ impl eframe::App for HertzTuneApp {
                             self.page == Page::Tweaks,
                         ) {
                             self.navigate(Page::Tweaks);
+                        }
+                        if crate::visual::HertzRender::top_nav_item(
+                            ui,
+                            "ram",
+                            "ОЗУ",
+                            self.page == Page::Ram,
+                        ) {
+                            self.navigate(Page::Ram);
                         }
                         if crate::visual::HertzRender::top_nav_item(
                             ui,
@@ -874,7 +1052,7 @@ impl eframe::App for HertzTuneApp {
                 });
             let transition = ctx.animate_value_with_time(
                 egui::Id::new(("hertztune-page-transition", self.page_transition_id)),
-                1.0,
+                1.0_f32,
                 0.22,
             );
             if transition < 0.999 {
@@ -895,6 +1073,7 @@ impl eframe::App for HertzTuneApp {
                             match self.page {
                                 Page::Home => self.home(ui),
                                 Page::Tweaks => self.tweaks(ui),
+                                Page::Ram => self.ram_assistant(ui),
                                 Page::History => self.history(ui),
                                 Page::Settings => self.settings(ui),
                             }

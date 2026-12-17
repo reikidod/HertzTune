@@ -74,6 +74,7 @@ impl HertzRender {
         let tooltip = match title {
             "Обзор" => "Сводка системы, загрузка CPU/RAM и быстрый доступ к разделам.",
             "Оптимизация" => "Каталог параметров Windows. Здесь можно изучить твик, увидеть его область действия и применить или откатить изменение.",
+            "ОЗУ" => "Мониторинг памяти и список приложений, которые разрешено мягко закрывать после простоя при высокой нагрузке RAM.",
             "Журнал" => "История операций HertzTune и сведения о выполненных изменениях.",
             "Настройки" => "Параметры приложения и обновления HertzTune.",
             _ => "Открыть раздел HertzTune.",
@@ -307,6 +308,20 @@ fn draw_nav_icon(
                 painter.circle_filled(center + vec2(x, y), 2.7, Palette::SURFACE);
                 painter.circle_stroke(center + vec2(x, y), 2.7, stroke);
             }
+        }
+        "ram" => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(center, vec2(12.0, 10.0)),
+                2.0,
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            for x in [-5.0, 0.0, 5.0] {
+                line(center + vec2(x, -8.0), center + vec2(x, -5.0));
+                line(center + vec2(x, 5.0), center + vec2(x, 8.0));
+            }
+            line(center + vec2(-9.0, -3.0), center + vec2(-6.0, -3.0));
+            line(center + vec2(6.0, 3.0), center + vec2(9.0, 3.0));
         }
         "history" => {
             painter.circle_stroke(center, 7.0, stroke);

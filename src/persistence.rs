@@ -136,3 +136,47 @@ pub fn save_config(config: &AppConfig) -> Result<(), StoreError> {
     fs::rename(temp, path)?;
     Ok(())
 }
+
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RamConfig {
+    pub auto_close_enabled: bool,
+    pub idle_minutes: u32,
+    pub min_memory_mb: u32,
+    pub memory_pressure_percent: u32,
+    pub keep_processes: Vec<String>,
+    pub auto_close_processes: Vec<String>,
+}
+
+impl Default for RamConfig {
+    fn default() -> Self {
+        Self {
+            auto_close_enabled: false,
+            idle_minutes: 30,
+            min_memory_mb: 300,
+            memory_pressure_percent: 85,
+            keep_processes: Vec::new(),
+            auto_close_processes: Vec::new(),
+        }
+    }
+}
+
+pub fn load_ram_config() -> Result<RamConfig, StoreError> {
+    let path = data_dir()?.join("ram-assistant.json");
+    if !path.exists() {
+        return Ok(RamConfig::default());
+    }
+    Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+
+pub fn save_ram_config(config: &RamConfig) -> Result<(), StoreError> {
+    let path = data_dir()?.join("ram-assistant.json");
+    let temp = path.with_extension("json.tmp");
+    fs::write(&temp, serde_json::to_vec_pretty(config)?)?;
+    if path.exists() {
+        fs::remove_file(&path)?;
+    }
+    fs::rename(temp, path)?;
+    Ok(())
+}
