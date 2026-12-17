@@ -874,6 +874,14 @@ impl eframe::App for HertzTuneApp {
                         });
                     });
                 });
+            let transition = ctx.animate_value_with_time(
+                egui::Id::new(("hertztune-page-transition", self.page_transition_id)),
+                1.0,
+                0.22,
+            );
+            if transition < 0.999 {
+                ctx.request_repaint_after(std::time::Duration::from_millis(16));
+            }
             egui::CentralPanel::default()
                 .frame(
                     egui::Frame::new()
