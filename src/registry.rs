@@ -31,6 +31,7 @@ pub enum RegistryError {
     RestoreConflict,
     #[error("Реестр недоступен: {0}")]
     Other(String),
+    #[cfg(not(windows))]
     #[error("Реестр Windows недоступен на этой платформе")]
     Unsupported,
 }

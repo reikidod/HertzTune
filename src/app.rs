@@ -88,12 +88,14 @@ fn pending_confirmation_from_args() -> Option<String> {
 }
 
 impl HertzTuneApp {
+    #[allow(dead_code)] // UI integration hook; layout controls are maintained separately.
     pub fn cancel_temp_cleanup(&self) {
         if let Some(task) = &self.cleanup_task {
             task.cancel();
         }
     }
 
+    #[allow(dead_code)] // UI integration hook; layout controls are maintained separately.
     pub fn temp_cleanup_progress(&self) -> Option<crate::maintenance::CleanupProgress> {
         self.cleanup_task.as_ref().map(|task| task.progress())
     }
@@ -157,7 +159,16 @@ impl HertzTuneApp {
             .spawn(move || {
                 let result = crate::maintenance::scan_startup_inventory().map(|inventory| {
                     let task_count = inventory.scheduled_tasks.len();
-                    tracing::info!(scheduled_task_count = task_count, "read-only scheduled task inventory refreshed");
+                    let disabled_task_count = inventory
+                        .scheduled_tasks
+                        .iter()
+                        .filter(|task| task.status.eq_ignore_ascii_case("Disabled"))
+                        .count();
+                    tracing::info!(
+                        scheduled_task_count = task_count,
+                        disabled_task_count,
+                        "read-only scheduled task inventory refreshed"
+                    );
                     let mut entries = inventory.registry;
                     entries.extend(inventory.folders.into_iter().map(|folder| {
                         crate::maintenance::StartupEntry {
@@ -1726,7 +1737,17 @@ impl eframe::App for HertzTuneApp {
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
 
-        let completed_cleanup = self.cleanup_task.as_ref().and_then(|task| task.try_result());
+        let completed_cleanup = self.cleanup_task.as_ref().and_then(|task| {
+            let progress = task.progress();
+            tracing::trace!(
+                scanned = progress.scanned,
+                deleted = progress.deleted,
+                skipped = progress.skipped,
+                cancelled = progress.cancelled,
+                "Temp operation progress"
+            );
+            task.try_result()
+        });
         if let Some(result) = completed_cleanup {
             self.cleanup_task = None;
             match result {
@@ -2067,14 +2088,20 @@ impl eframe::App for HertzTuneApp {
                                         self.cleanup_task_is_delete = true;
                                     }
                                 }
-                                "restore-point" => {
-                                    if !self.restore_pending {
+                                "restore-point" if !self.restore_pending => {
                                         let sender = self.restore_sender.clone();
                                         match std::thread::Builder::new()
                                             .name("hertztune-restore-point".into())
                                             .spawn(move || {
                                                 let result = crate::maintenance::create_restore_point()
-                                                    .map_err(|error| error.to_string());
+                                                    .map_err(|error| {
+                                                        tracing::warn!(
+                                                            error_code = error.code(),
+                                                            error = %error,
+                                                            "restore point creation failed"
+                                                        );
+                                                        error.to_string()
+                                                    });
                                                 let _ = sender.send(result);
                                             })
                                         {
@@ -2083,7 +2110,6 @@ impl eframe::App for HertzTuneApp {
                                                 self.maintenance_notice = format!("Не удалось запустить создание точки восстановления: {error}");
                                             }
                                         }
-                                    }
                                 }
                                 _ => {}
                             }
@@ -2103,6 +2129,14 @@ impl eframe::App for HertzTuneApp {
         } else {
             std::time::Duration::from_secs(1)
         });
+    }
+}
+
+impl Drop for HertzTuneApp {
+    fn drop(&mut self) {
+        if let Some(task) = &self.cleanup_task {
+            task.cancel();
+        }
     }
 }
 

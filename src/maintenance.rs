@@ -21,6 +21,7 @@ pub enum RestorePointError {
     RateLimited,
     #[error("CommandFailed: Windows не создала точку восстановления (код {code}): {detail}")]
     CommandFailed { code: i32, detail: String },
+    #[cfg(not(windows))]
     #[error("Unsupported: создание точки восстановления доступно только в Windows")]
     Unsupported,
 }
@@ -32,6 +33,7 @@ impl RestorePointError {
             Self::ProtectionDisabled => "PROTECTION_DISABLED",
             Self::RateLimited => "RATE_LIMITED",
             Self::CommandFailed { .. } => "COMMAND_FAILED",
+            #[cfg(not(windows))]
             Self::Unsupported => "UNSUPPORTED",
         }
     }

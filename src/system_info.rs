@@ -6,6 +6,7 @@ pub enum SystemInfoError {
     Token(String),
     #[error("Не удалось запустить повышенный экземпляр HertzTune: {0}")]
     Elevation(String),
+    #[cfg(not(windows))]
     #[error("Операция доступна только в Windows")]
     Unsupported,
 }
@@ -106,19 +107,6 @@ pub fn restart_as_administrator_with_args(_: &[String]) -> Result<(), SystemInfo
     Err(SystemInfoError::Unsupported)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::quote_windows_argument;
-
-    #[test]
-    fn windows_argument_quoting_preserves_spaces_quotes_and_trailing_slashes() {
-        assert_eq!(quote_windows_argument("plain"), "\"plain\"");
-        assert_eq!(quote_windows_argument("path with spaces"), "\"path with spaces\"");
-        assert_eq!(quote_windows_argument("contains\"quote"), "\"contains\\\"quote\"");
-        assert_eq!(quote_windows_argument("trailing\\\\"), "\"trailing\\\\\\\\\"");
-    }
-}
-
 #[cfg(windows)]
 fn quote_windows_argument(value: &str) -> String {
     use std::ffi::OsStr;
@@ -158,4 +146,17 @@ fn quote_windows_argument(value: &str) -> String {
 #[cfg(not(windows))]
 fn quote_windows_argument(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quote_windows_argument;
+
+    #[test]
+    fn windows_argument_quoting_preserves_spaces_quotes_and_trailing_slashes() {
+        assert_eq!(quote_windows_argument("plain"), "\"plain\"");
+        assert_eq!(quote_windows_argument("path with spaces"), "\"path with spaces\"");
+        assert_eq!(quote_windows_argument("contains\"quote"), "\"contains\\\"quote\"");
+        assert_eq!(quote_windows_argument("trailing\\\\"), "\"trailing\\\\\\\\\"");
+    }
 }

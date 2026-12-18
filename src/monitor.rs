@@ -87,11 +87,11 @@ impl SystemMonitor {
     }
 
     pub fn cpu_fraction(&self) -> f32 {
-        self.snapshot.cpu_fraction
+        self.snapshot().cpu_fraction
     }
 
     pub fn memory_fraction(&self) -> f32 {
-        self.snapshot.memory_fraction
+        self.snapshot().memory_fraction
     }
 
     pub fn history(&self) -> Vec<(f32, f32)> {

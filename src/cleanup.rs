@@ -76,10 +76,12 @@ impl TempCleaner {
         }
     }
 
+    #[cfg(test)]
     pub fn with_roots(roots: Vec<PathBuf>, min_age: Duration) -> Self {
         Self { roots, min_age }
     }
 
+    #[cfg(test)]
     pub fn scan(&self) -> CleanupReport {
         self.run(false, None, None).unwrap_or_else(|error| {
             tracing::error!(error = %error, "temporary file scan failed");
@@ -91,6 +93,7 @@ impl TempCleaner {
         })
     }
 
+    #[cfg(test)]
     pub fn clean(&self) -> CleanupReport {
         self.run(true, None, None).unwrap_or_else(|error| {
             tracing::error!(error = %error, "temporary file cleanup failed");
@@ -205,16 +208,14 @@ impl TempCleaner {
                 }
             };
 
-            walk_temp(
-                &canonical_root,
-                &canonical_root,
+            WalkContext {
+                canonical_root: &canonical_root,
                 cutoff,
                 delete,
-                0,
                 cancel,
                 progress,
-                &mut report,
-            );
+            }
+            .walk(&canonical_root, 0, &mut report);
         }
 
         if is_cancelled(cancel) {
@@ -269,16 +270,22 @@ fn publish_progress(progress: Option<&Mutex<CleanupProgress>>, report: &CleanupR
     }
 }
 
-fn walk_temp(
-    canonical_root: &Path,
-    directory: &Path,
+struct WalkContext<'a> {
+    canonical_root: &'a Path,
     cutoff: SystemTime,
     delete: bool,
-    depth: usize,
-    cancel: Option<&AtomicBool>,
-    progress: Option<&Mutex<CleanupProgress>>,
-    report: &mut CleanupReport,
-) {
+    cancel: Option<&'a AtomicBool>,
+    progress: Option<&'a Mutex<CleanupProgress>>,
+}
+
+impl WalkContext<'_> {
+    fn walk(&self, directory: &Path, depth: usize, report: &mut CleanupReport) {
+        let canonical_root = self.canonical_root;
+        let cutoff = self.cutoff;
+        let delete = self.delete;
+        let cancel = self.cancel;
+        let progress = self.progress;
+
     if is_cancelled(cancel) {
         report.cancelled = true;
         publish_progress(progress, report);
@@ -360,16 +367,7 @@ fn walk_temp(
         };
 
         if file_type.is_dir() {
-            walk_temp(
-                canonical_root,
-                &canonical_path,
-                cutoff,
-                delete,
-                depth + 1,
-                cancel,
-                progress,
-                report,
-            );
+            self.walk(&canonical_path, depth + 1, report);
             // Directories are intentionally retained: the cleaner only removes files.
             continue;
         }
@@ -423,6 +421,7 @@ fn walk_temp(
             report.bytes = report.bytes.saturating_add(bytes);
         }
         publish_progress(progress, report);
+    }
     }
 }
 

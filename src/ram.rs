@@ -34,6 +34,7 @@ pub struct RamManager {
 }
 
 impl RamManager {
+    #[allow(dead_code)] // Compatibility constructor; the app injects the shared System instance.
     pub fn new(config: RamConfig) -> Self {
         Self::with_shared_system(config, Rc::new(RefCell::new(System::new())))
     }
