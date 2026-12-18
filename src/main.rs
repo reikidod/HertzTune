@@ -28,7 +28,7 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_inner_size([1360.0, 860.0])
-        .with_min_inner_size([1100.0, 720.0])
+        .with_min_inner_size([760.0, 560.0])
         .with_title("HertzTune");
 
     match image::load_from_memory(include_bytes!("../assets/hertztune.png")) {
