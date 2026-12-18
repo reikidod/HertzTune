@@ -1,6 +1,8 @@
+#[allow(unused_imports)]
 pub use crate::cleanup::{
     format_bytes, CleanupError, CleanupProgress, CleanupReport, CleanupTask, TempCleaner,
 };
+#[allow(unused_imports)]
 pub use crate::startup::{
     scan_scheduled_tasks_readonly, scan_startup_folders, scan_startup_inventory,
     scan_startup_items, set_startup_item_enabled, ScheduledTaskEntry, StartupEntry,

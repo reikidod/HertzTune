@@ -104,7 +104,7 @@ fn apply_with<B: RegistryBackend, S: OperationStore>(
     backend: &B,
     store: &S,
 ) -> Result<(), TweakError> {
-    model::validate_tweak(tweak).map_err(TweakError::InvalidCatalog)?;
+    model::validate_tweak(tweak).map_err(|error| TweakError::InvalidCatalog(error.to_string()))?;
     ensure_write_access(tweak.hive, backend)?;
     let desired = desired_value(tweak)?;
     let current = backend
@@ -250,7 +250,7 @@ fn inspect_state_with<B: RegistryBackend, S: OperationStore>(
     backend: &B,
     store: &S,
 ) -> Result<TweakState, TweakError> {
-    model::validate_tweak(tweak).map_err(TweakError::InvalidCatalog)?;
+    model::validate_tweak(tweak).map_err(|error| TweakError::InvalidCatalog(error.to_string()))?;
     let current = backend
         .read_snapshot(tweak.hive, tweak.key_path, tweak.value_name)
         .map_err(map_registry_error)?;
@@ -283,7 +283,7 @@ pub fn is_applied(tweak: &Tweak) -> Result<bool, TweakError> {
 }
 
 pub fn preview_apply(tweak: &Tweak) -> Result<(Option<String>, String), TweakError> {
-    model::validate_tweak(tweak).map_err(TweakError::InvalidCatalog)?;
+    model::validate_tweak(tweak).map_err(|error| TweakError::InvalidCatalog(error.to_string()))?;
     let current = SystemRegistry
         .read_snapshot(tweak.hive, tweak.key_path, tweak.value_name)
         .map_err(map_registry_error)?;
@@ -299,7 +299,7 @@ fn revert_with<B: RegistryBackend, S: OperationStore>(
     backend: &B,
     store: &S,
 ) -> Result<(), TweakError> {
-    model::validate_tweak(tweak).map_err(TweakError::InvalidCatalog)?;
+    model::validate_tweak(tweak).map_err(|error| TweakError::InvalidCatalog(error.to_string()))?;
     ensure_write_access(tweak.hive, backend)?;
     let Some(record) = store.load_backup(tweak.id).map_err(TweakError::Backup)? else {
         return Ok(());

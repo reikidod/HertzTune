@@ -310,7 +310,7 @@ fn walk_temp(
 
         let entry = match entry {
             Ok(entry) => entry,
-            Err(error) => {
+            Err(_) => {
                 report.errors += 1;
                 report.skipped += 1;
                 continue;
@@ -328,7 +328,7 @@ fn walk_temp(
 
         let file_type = match entry.file_type() {
             Ok(file_type) => file_type,
-            Err(error) => {
+            Err(_) => {
                 report.errors += 1;
                 report.skipped += 1;
                 tracing::debug!(path = %path.display(), error = %error, "cannot read Temp entry type");
@@ -351,7 +351,7 @@ fn walk_temp(
                 publish_progress(progress, report);
                 continue;
             }
-            Err(error) => {
+            Err(_) => {
                 report.errors += 1;
                 report.skipped += 1;
                 tracing::debug!(path = %path.display(), error = %error, "cannot canonicalize Temp entry");
@@ -380,7 +380,7 @@ fn walk_temp(
 
         let metadata = match fs::metadata(&canonical_path) {
             Ok(metadata) => metadata,
-            Err(error) => {
+            Err(_) => {
                 report.errors += 1;
                 report.skipped += 1;
                 continue;
@@ -388,7 +388,7 @@ fn walk_temp(
         };
         let modified = match metadata.modified() {
             Ok(modified) => modified,
-            Err(error) => {
+            Err(_) => {
                 report.errors += 1;
                 report.skipped += 1;
                 continue;

@@ -209,7 +209,7 @@ impl RegistryBackend for SystemRegistry {
 
                 let (parent_path, leaf) = prefix.rsplit_once('\\').unwrap_or(("", &prefix));
                 let parent = if parent_path.is_empty() {
-                    root.clone()
+                    registry_root(hive)
                 } else {
                     match root.open_subkey_with_flags(parent_path, KEY_READ | KEY_WRITE) {
                         Ok(parent) => parent,

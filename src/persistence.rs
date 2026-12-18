@@ -236,9 +236,10 @@ pub(crate) fn atomic_write_replace(path: &std::path::Path, contents: &[u8]) -> R
     let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
     file.write_all(contents)?;
     file.sync_all()?;
+    drop(file);
     if let Err(error) = atomic_replace(path, &temp) {
         let _ = fs::remove_file(&temp);
-        return Err(StoreError::Io(error));
+        return Err(error);
     }
     Ok(())
 }
