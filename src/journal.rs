@@ -118,7 +118,7 @@ pub fn append_history(entry: &HistoryEntry) -> Result<(), StoreError> {
     }
 
     active.extend_from_slice(&line);
-    active.push(b'\\n');
+    active.push(b'\n');
     persistence::atomic_write_replace(&path, &active)?;
     Ok(())
 }
@@ -157,7 +157,7 @@ pub fn read_history() -> Result<Vec<HistoryEntry>, StoreError> {
         };
         for line in corrupted {
             existing.extend_from_slice(line.as_bytes());
-            existing.push(b'\\n');
+            existing.push(b'\n');
         }
         persistence::atomic_write_replace(&corrupt_path, &existing)?;
     }
