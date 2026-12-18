@@ -194,7 +194,10 @@ pub fn parse_nvidia_smi_output(contents: &str) -> Vec<NvidiaGpu> {
             let mut fields = line.split(',').map(str::trim);
             let name = fields.next()?.trim_matches('"');
             let driver_version = fields.next()?.trim_matches('"');
-            if name.is_empty() {
+            if name.is_empty()
+                || name.eq_ignore_ascii_case("n/a")
+                || name.eq_ignore_ascii_case("[n/a]")
+            {
                 return None;
             }
 
