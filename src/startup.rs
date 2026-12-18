@@ -216,6 +216,16 @@ fn parse_csv_row(line: &str) -> Vec<String> {
 pub fn set_startup_item_enabled(entry: &StartupEntry, enabled: bool) -> Result<(), String> {
     #[cfg(windows)]
     {
+        let requires_elevation = matches!(
+            entry.scope,
+            StartupScope::AllUsers | StartupScope::AllUsers32 | StartupScope::AllUsersFolder
+        );
+        if requires_elevation
+            && !crate::system_info::is_elevated().map_err(|error| error.to_string())?
+        {
+            return Err("NeedsElevation: для изменения общей автозагрузки необходимы права администратора".into());
+        }
+
         if entry.scope.is_folder() {
             let current = scan_startup_folders()?;
             let still_exists = current.iter().any(|candidate| {

@@ -78,7 +78,7 @@ fn pending_confirmation_from_args() -> Option<String> {
     let arguments = std::env::args().skip(1).collect::<Vec<_>>();
     arguments.windows(3).find_map(|window| {
         if window[0] == "--hertztune-confirm"
-            && matches!(window[1].as_str(), "apply" | "revert")
+            && matches!(window[1].as_str(), "apply" | "revert" | "restore-point")
         {
             Some(format!("{}:{}", window[1], window[2]))
         } else {
@@ -1672,6 +1672,24 @@ impl eframe::App for HertzTuneApp {
                     Ok(detail) => {
                         self.maintenance_notice = detail.clone();
                         self.record_history("restore-point", &detail);
+                    }
+                    Err(error) if error.starts_with("NeedsElevation:") => {
+                        let arguments = vec![
+                            "--hertztune-confirm".to_string(),
+                            "restore-point".to_string(),
+                            "confirm".to_string(),
+                        ];
+                        match crate::system_info::restart_as_administrator_with_args(&arguments) {
+                            Ok(()) => {
+                                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                                return;
+                            }
+                            Err(elevation_error) => {
+                                self.maintenance_notice = format!(
+                                    "Не удалось запросить повышение прав: {elevation_error}. {error}"
+                                );
+                            }
+                        }
                     }
                     Err(error) => self.maintenance_notice = error,
                 }
