@@ -145,8 +145,12 @@ pub fn scan_startup_folders() -> Result<Vec<StartupFolderEntry>, String> {
 pub fn scan_scheduled_tasks_readonly() -> Result<Vec<ScheduledTaskEntry>, String> {
     #[cfg(windows)]
     {
+        use std::os::windows::process::CommandExt;
+
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let output = Command::new("schtasks.exe")
             .args(["/Query", "/FO", "CSV", "/V"])
+            .creation_flags(CREATE_NO_WINDOW)
             .output()
             .map_err(|error| format!("Не удалось запросить список плановых задач: {error}"))?;
         if !output.status.success() {
