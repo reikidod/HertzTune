@@ -479,7 +479,7 @@ mod tests {
     fn scheduled_task_csv_handles_quoted_commas_and_quotes() {
         assert_eq!(
             parse_csv_row(r#""\\HOST","\\My Task","Ready","Running","author, with comma""#),
-            vec!["\\\\HOST", "\\My Task", "Ready", "Running", "author, with comma"]
+            vec!["\\\\HOST", "\\\\My Task", "Ready", "Running", "author, with comma"]
         );
     }
 }

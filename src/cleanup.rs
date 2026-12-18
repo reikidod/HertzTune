@@ -474,11 +474,18 @@ mod tests {
     use std::{
         fs::{self, File, FileTimes},
         io::Write,
+        sync::atomic::{AtomicU64, Ordering},
         time::{Duration, SystemTime},
     };
 
+    static NEXT_TEST_ROOT_ID: AtomicU64 = AtomicU64::new(1);
+
     fn test_root() -> std::path::PathBuf {
-        let root = std::env::temp_dir().join(format!("hertztune-cleanup-test-{}", std::process::id()));
+        let test_id = NEXT_TEST_ROOT_ID.fetch_add(1, Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "hertztune-cleanup-test-{}-{test_id}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("test Temp directory should be created");
         root
