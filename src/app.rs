@@ -355,7 +355,7 @@ impl HertzTuneApp {
     }
 
     fn home(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.vertical(|ui| {
                 kicker(ui, "01 / SYSTEM OVERVIEW");
                 ui.add_space(4.0);
@@ -371,33 +371,20 @@ impl HertzTuneApp {
                         .color(crate::visual::Palette::MUTED),
                 );
             });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                crate::visual::status_pill(
-                    ui,
-                    "HERTZTUNE ONLINE",
-                    crate::visual::Palette::SUCCESS,
-                );
-            });
+            ui.add_space(8.0);
+            crate::visual::status_pill(
+                ui,
+                "HERTZTUNE ONLINE",
+                crate::visual::Palette::SUCCESS,
+            );
         });
 
         ui.add_space(18.0);
         let width = ui.available_width();
-        if width >= 980.0 {
-            ui.horizontal(|ui| {
-                let row_width = ui.available_width();
-                let gap = ui.spacing().item_spacing.x;
-                let hero_width = (row_width * 0.58).clamp(460.0, row_width - 340.0 - gap);
-                let metrics_width = (row_width - hero_width - gap).max(320.0);
-                ui.allocate_ui_with_layout(
-                    egui::vec2(hero_width, 260.0),
-                    egui::Layout::top_down(egui::Align::Min),
-                    |ui| self.dashboard_hero(ui),
-                );
-                ui.allocate_ui_with_layout(
-                    egui::vec2(metrics_width, 260.0),
-                    egui::Layout::top_down(egui::Align::Min),
-                    |ui| self.dashboard_metrics(ui),
-                );
+        if width >= 760.0 {
+            ui.columns(2, |columns| {
+                self.dashboard_hero(&mut columns[0]);
+                self.dashboard_metrics(&mut columns[1]);
             });
         } else {
             self.dashboard_hero(ui);
@@ -406,159 +393,54 @@ impl HertzTuneApp {
         }
 
         ui.add_space(14.0);
-        ui.columns(3, |columns| {
-            crate::visual::card().show(&mut columns[0], |ui| {
-                ui.set_min_height(158.0);
-                kicker(ui, "КАТАЛОГ ОПТИМИЗАЦИИ");
-                ui.add_space(8.0);
-                ui.label(
-                    egui::RichText::new(format!("{} твиков", self.catalog.len()))
-                        .size(crate::visual::t::TITLE)
-                        .strong()
-                        .color(crate::visual::Palette::TEXT),
-                );
-                let applied = self.tweak_status.values().filter(|(_, applied)| *applied).count();
-                let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
-                ui.label(
-                    egui::RichText::new(format!("{applied} применено · {backups} резервных копий"))
-                        .size(crate::visual::t::CAPTION)
-                        .color(crate::visual::Palette::MUTED),
-                );
-                ui.add_space(10.0);
-                if crate::visual::button_ghost(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
-                    self.selected_category = None;
-                    self.navigate(Page::Tweaks);
+        let available = ui.available_width();
+        let column_count = if available >= 1020.0 {
+            3
+        } else if available >= 660.0 {
+            2
+        } else {
+            1
+        };
+        let gap = 12.0;
+        let card_width = ((available - gap * (column_count - 1) as f32) / column_count as f32)
+            .max(220.0);
+
+        egui::Grid::new("hertztune_home_summary_grid")
+            .num_columns(column_count)
+            .spacing(egui::vec2(gap, gap))
+            .show(ui, |ui| {
+                self.home_tweak_card(ui, card_width);
+                if column_count > 1 {
+                    self.home_ram_card(ui, card_width);
+                }
+                if column_count > 2 {
+                    self.home_maintenance_card(ui, card_width);
+                }
+                ui.end_row();
+
+                if column_count == 1 {
+                    self.home_ram_card(ui, card_width);
+                    ui.end_row();
+                    self.home_maintenance_card(ui, card_width);
+                    ui.end_row();
+                } else if column_count == 2 {
+                    self.home_maintenance_card(ui, card_width);
+                    ui.end_row();
                 }
             });
-            crate::visual::card().show(&mut columns[1], |ui| {
-                ui.set_min_height(158.0);
-                kicker(ui, "RAM ASSISTANT");
-                ui.add_space(8.0);
-                let percent = (self.ram.memory_fraction() * 100.0).round() as u32;
-                ui.label(
-                    egui::RichText::new(format!("{percent}%"))
-                        .size(crate::visual::t::TITLE)
-                        .strong()
-                        .color(if percent >= 85 {
-                            crate::visual::Palette::WARNING
-                        } else {
-                            crate::visual::Palette::SUCCESS
-                        }),
-                );
-                ui.label(
-                    egui::RichText::new(format!(
-                        "{} приложений с видимыми окнами",
-                        self.ram.processes().len()
-                    ))
-                    .size(crate::visual::t::CAPTION)
-                    .color(crate::visual::Palette::MUTED),
-                );
-                ui.add_space(10.0);
-                if crate::visual::button_ghost(ui, "УПРАВЛЕНИЕ ОЗУ  →").clicked() {
-                    self.navigate(Page::Ram);
-                }
-            });
-            crate::visual::card().show(&mut columns[2], |ui| {
-                ui.set_min_height(158.0);
-                kicker(ui, "ОБСЛУЖИВАНИЕ");
-                ui.add_space(8.0);
-                ui.label(
-                    egui::RichText::new(format!("{} записей автозагрузки", self.startup_entries.len()))
-                        .size(crate::visual::t::BODY)
-                        .strong()
-                        .color(crate::visual::Palette::TEXT),
-                );
-                let cleanup_label = self.cleanup_preview
-                    .map(|report| format!("Temp: {} доступно к очистке", report.size_label()))
-                    .unwrap_or_else(|| "Temp: ещё не проверено".into());
-                ui.label(
-                    egui::RichText::new(cleanup_label)
-                        .size(crate::visual::t::CAPTION)
-                        .color(crate::visual::Palette::MUTED),
-                );
-                ui.add_space(10.0);
-                if crate::visual::button_ghost(ui, "ИНСТРУМЕНТЫ СИСТЕМЫ  →").clicked() {
-                    self.navigate(Page::Maintenance);
-                }
-            });
-        });
 
         ui.add_space(14.0);
-        ui.columns(2, |columns| {
-            crate::visual::card().show(&mut columns[0], |ui| {
-                kicker(ui, "БЫСТРЫЙ ДОСТУП К КАТЕГОРИЯМ");
-                ui.add_space(9.0);
-                for (title, description, category, color) in [
-                    ("Игровая производительность", "Game Mode, Game DVR и игровые параметры", Category::Gaming, crate::visual::Palette::BLUE),
-                    ("Устройства ввода", "Мышь, клавиатура и обработка ввода", Category::Input, crate::visual::Palette::CYAN),
-                    ("Сеть и соединения", "TCP/IP, DNS и сетевые параметры", Category::Network, crate::visual::Palette::SUCCESS),
-                    ("Система и Windows", "Обслуживание, оболочка и фоновые функции", Category::System, crate::visual::Palette::WARNING),
-                ] {
-                    let count = self.catalog.iter().filter(|t| t.category == category).count();
-                    let response = ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            ui.label(
-                                egui::RichText::new(title)
-                                    .size(crate::visual::t::BODY)
-                                    .strong()
-                                    .color(crate::visual::Palette::TEXT),
-                            );
-                            ui.label(
-                                egui::RichText::new(description)
-                                    .size(crate::visual::t::CAPTION)
-                                    .color(crate::visual::Palette::MUTED),
-                            );
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(
-                                egui::RichText::new(count.to_string())
-                                    .size(crate::visual::t::BODY)
-                                    .strong()
-                                    .color(color),
-                            );
-                        });
-                    }).response;
-                    if response.interact(egui::Sense::click()).clicked() {
-                        self.selected_category = Some(category);
-                        self.navigate(Page::Tweaks);
-                    }
-                    ui.add_space(7.0);
-                }
+        let available = ui.available_width();
+        if available >= 760.0 {
+            ui.columns(2, |columns| {
+                self.home_categories_card(&mut columns[0]);
+                self.home_activity_card(&mut columns[1]);
             });
-            crate::visual::card().show(&mut columns[1], |ui| {
-                ui.horizontal(|ui| {
-                    kicker(ui, "АКТИВНОСТЬ СИСТЕМЫ");
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            egui::RichText::new("ПОСЛЕДНЯЯ МИНУТА")
-                                .size(crate::visual::t::KICKER)
-                                .color(crate::visual::Palette::SUBTLE),
-                        );
-                    });
-                });
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new("CPU")
-                            .size(crate::visual::t::KICKER)
-                            .strong()
-                            .color(crate::visual::Palette::CYAN),
-                    );
-                    ui.label(
-                        egui::RichText::new("RAM")
-                            .size(crate::visual::t::KICKER)
-                            .strong()
-                            .color(crate::visual::Palette::BLUE),
-                    );
-                    ui.label(
-                        egui::RichText::new("· загрузка ресурсов")
-                            .size(crate::visual::t::CAPTION)
-                            .color(crate::visual::Palette::MUTED),
-                    );
-                });
-                crate::visual::HertzRender::sparkline(ui, &self.monitor.history(), 124.0);
-            });
-        });
+        } else {
+            self.home_categories_card(ui);
+            ui.add_space(12.0);
+            self.home_activity_card(ui);
+        }
 
         ui.add_space(12.0);
         egui::Frame::new()
@@ -567,7 +449,7 @@ impl HertzTuneApp {
             .corner_radius(egui::CornerRadius::same(9))
             .inner_margin(egui::Margin::symmetric(13, 9))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(
                         egui::RichText::new("●")
                             .size(crate::visual::t::KICKER)
@@ -578,16 +460,175 @@ impl HertzTuneApp {
                             .size(crate::visual::t::CAPTION)
                             .color(crate::visual::Palette::MUTED),
                     );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            egui::RichText::new(format!("HERTZTUNE v{}", env!("CARGO_PKG_VERSION")))
-                                .size(crate::visual::t::KICKER)
-                                .strong()
-                                .color(crate::visual::Palette::SUBTLE),
-                        );
-                    });
+                    ui.label(
+                        egui::RichText::new(format!("HERTZTUNE v{}", env!("CARGO_PKG_VERSION")))
+                            .size(crate::visual::t::KICKER)
+                            .strong()
+                            .color(crate::visual::Palette::SUBTLE),
+                    );
                 });
             });
+    }
+
+    fn home_tweak_card(&mut self, ui: &mut egui::Ui, width: f32) {
+        ui.set_width(width);
+        crate::visual::card().show(ui, |ui| {
+            ui.set_min_height(158.0);
+            kicker(ui, "КАТАЛОГ ОПТИМИЗАЦИИ");
+            ui.add_space(8.0);
+            ui.label(
+                egui::RichText::new(format!("{} твиков", self.catalog.len()))
+                    .size(crate::visual::t::TITLE)
+                    .strong()
+                    .color(crate::visual::Palette::TEXT),
+            );
+            let applied = self.tweak_status.values().filter(|(_, applied)| *applied).count();
+            let backups = self.tweak_status.values().filter(|(backup, _)| *backup).count();
+            ui.label(
+                egui::RichText::new(format!("{applied} применено · {backups} резервных копий"))
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+            );
+            ui.add_space(10.0);
+            if crate::visual::button_ghost(ui, "ОТКРЫТЬ КАТАЛОГ  →").clicked() {
+                self.selected_category = None;
+                self.navigate(Page::Tweaks);
+            }
+        });
+    }
+
+    fn home_ram_card(&mut self, ui: &mut egui::Ui, width: f32) {
+        ui.set_width(width);
+        crate::visual::card().show(ui, |ui| {
+            ui.set_min_height(158.0);
+            kicker(ui, "RAM ASSISTANT");
+            ui.add_space(8.0);
+            let percent = (self.ram.memory_fraction() * 100.0).round() as u32;
+            ui.label(
+                egui::RichText::new(format!("{percent}%"))
+                    .size(crate::visual::t::TITLE)
+                    .strong()
+                    .color(if percent >= 85 {
+                        crate::visual::Palette::WARNING
+                    } else {
+                        crate::visual::Palette::SUCCESS
+                    }),
+            );
+            ui.label(
+                egui::RichText::new(format!(
+                    "{} приложений с видимыми окнами",
+                    self.ram.processes().len()
+                ))
+                .size(crate::visual::t::CAPTION)
+                .color(crate::visual::Palette::MUTED),
+            );
+            ui.add_space(10.0);
+            if crate::visual::button_ghost(ui, "УПРАВЛЕНИЕ ОЗУ  →").clicked() {
+                self.navigate(Page::Ram);
+            }
+        });
+    }
+
+    fn home_maintenance_card(&mut self, ui: &mut egui::Ui, width: f32) {
+        ui.set_width(width);
+        crate::visual::card().show(ui, |ui| {
+            ui.set_min_height(158.0);
+            kicker(ui, "ОБСЛУЖИВАНИЕ");
+            ui.add_space(8.0);
+            ui.label(
+                egui::RichText::new(format!("{} записей автозагрузки", self.startup_entries.len()))
+                    .size(crate::visual::t::BODY)
+                    .strong()
+                    .color(crate::visual::Palette::TEXT),
+            );
+            let cleanup_label = self.cleanup_preview
+                .map(|report| format!("Temp: {} доступно к очистке", report.size_label()))
+                .unwrap_or_else(|| "Temp: ещё не проверено".into());
+            ui.label(
+                egui::RichText::new(cleanup_label)
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+            );
+            ui.add_space(10.0);
+            if crate::visual::button_ghost(ui, "ИНСТРУМЕНТЫ СИСТЕМЫ  →").clicked() {
+                self.navigate(Page::Maintenance);
+            }
+        });
+    }
+
+    fn home_categories_card(&mut self, ui: &mut egui::Ui) {
+        crate::visual::card().show(ui, |ui| {
+            kicker(ui, "БЫСТРЫЙ ДОСТУП К КАТЕГОРИЯМ");
+            ui.add_space(9.0);
+            for (title, description, category, color) in [
+                ("Игровая производительность", "Game Mode, Game DVR и игровые параметры", Category::Gaming, crate::visual::Palette::BLUE),
+                ("Устройства ввода", "Мышь, клавиатура и обработка ввода", Category::Input, crate::visual::Palette::CYAN),
+                ("Сеть и соединения", "TCP/IP, DNS и сетевые параметры", Category::Network, crate::visual::Palette::SUCCESS),
+                ("Система и Windows", "Обслуживание, оболочка и фоновые функции", Category::System, crate::visual::Palette::WARNING),
+            ] {
+                let count = self.catalog.iter().filter(|t| t.category == category).count();
+                let response = ui.horizontal_wrapped(|ui| {
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new(title)
+                                .size(crate::visual::t::BODY)
+                                .strong()
+                                .color(crate::visual::Palette::TEXT),
+                        );
+                        ui.label(
+                            egui::RichText::new(description)
+                                .size(crate::visual::t::CAPTION)
+                                .color(crate::visual::Palette::MUTED),
+                        );
+                    });
+                    ui.label(
+                        egui::RichText::new(count.to_string())
+                            .size(crate::visual::t::BODY)
+                            .strong()
+                            .color(color),
+                    );
+                }).response;
+                if response.interact(egui::Sense::click()).clicked() {
+                    self.selected_category = Some(category);
+                    self.navigate(Page::Tweaks);
+                }
+                ui.add_space(7.0);
+            }
+        });
+    }
+
+    fn home_activity_card(&mut self, ui: &mut egui::Ui) {
+        crate::visual::card().show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                kicker(ui, "АКТИВНОСТЬ СИСТЕМЫ");
+                ui.label(
+                    egui::RichText::new("ПОСЛЕДНЯЯ МИНУТА")
+                        .size(crate::visual::t::KICKER)
+                        .color(crate::visual::Palette::SUBTLE),
+                );
+            });
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    egui::RichText::new("CPU")
+                        .size(crate::visual::t::KICKER)
+                        .strong()
+                        .color(crate::visual::Palette::CYAN),
+                );
+                ui.label(
+                    egui::RichText::new("RAM")
+                        .size(crate::visual::t::KICKER)
+                        .strong()
+                        .color(crate::visual::Palette::BLUE),
+                );
+                ui.label(
+                    egui::RichText::new("· загрузка ресурсов")
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+            });
+            crate::visual::HertzRender::sparkline(ui, &self.monitor.history(), 124.0);
+        });
     }
 
     fn dashboard_hero(&mut self, ui: &mut egui::Ui) {
