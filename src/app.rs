@@ -18,6 +18,7 @@ enum Page {
     Maintenance,
     Settings,
     Ram,
+    Hardware,
 }
 
 struct TweakOperationCompletion {
@@ -71,6 +72,10 @@ pub struct HertzTuneApp {
     update_running: bool,
     update_receiver: std::sync::mpsc::Receiver<crate::updater::UpdateResult>,
     update_sender: std::sync::mpsc::Sender<crate::updater::UpdateResult>,
+    hardware_snapshot: Option<crate::hardware::HardwareSnapshot>,
+    hardware_pending: bool,
+    hardware_sender: std::sync::mpsc::Sender<crate::hardware::HardwareSnapshot>,
+    hardware_receiver: std::sync::mpsc::Receiver<crate::hardware::HardwareSnapshot>,
     logo: Option<egui::TextureHandle>,
 }
 
@@ -240,6 +245,7 @@ impl HertzTuneApp {
         let (restore_sender, restore_receiver) = std::sync::mpsc::channel();
         let (startup_sender, startup_receiver) = std::sync::mpsc::channel();
         let (update_sender, update_receiver) = std::sync::mpsc::channel();
+        let (hardware_sender, hardware_receiver) = std::sync::mpsc::channel();
         let logo = image::load_from_memory_with_format(
             include_bytes!("../assets/hertztune.png"),
             image::ImageFormat::Png,
@@ -298,12 +304,17 @@ impl HertzTuneApp {
             update_running: false,
             update_receiver,
             update_sender,
+            hardware_snapshot: None,
+            hardware_pending: false,
+            hardware_sender,
+            hardware_receiver,
             logo,
         };
         app.monitor.refresh_now();
         app.ram.refresh_now();
         app.refresh_tweak_status();
         app.refresh_startup();
+        app.refresh_hardware();
         app
     }
 
@@ -948,6 +959,192 @@ impl HertzTuneApp {
                     });
                 }
             });
+    }
+
+    fn refresh_hardware(&mut self) {
+        if self.hardware_pending {
+            return;
+        }
+
+        let sender = self.hardware_sender.clone();
+        match std::thread::Builder::new()
+            .name("hertztune-hardware-probe".into())
+            .spawn(move || {
+                let snapshot = crate::hardware::discover();
+                let _ = sender.send(snapshot);
+            })
+        {
+            Ok(_) => self.hardware_pending = true,
+            Err(error) => {
+                self.notice = format!("Не удалось запустить диагностику оборудования: {error}");
+            }
+        }
+    }
+
+    fn hardware_page(&mut self, ui: &mut egui::Ui) {
+        let snapshot = self.hardware_snapshot.clone();
+        let pending = self.hardware_pending;
+
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                kicker(ui, "02 / HARDWARE DIAGNOSTICS");
+                ui.heading(
+                    egui::RichText::new("Оборудование и датчики")
+                        .size(30.0)
+                        .strong()
+                        .color(crate::visual::Palette::TEXT),
+                );
+                ui.label(
+                    egui::RichText::new("Только чтение: сведения о CPU, памяти, NVIDIA GPU и температурах, доступных Windows.")
+                        .size(crate::visual::t::BODY)
+                        .color(crate::visual::Palette::MUTED),
+                );
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if crate::visual::button_ghost(ui, "ОБНОВИТЬ ДАННЫЕ").clicked() {
+                    self.refresh_hardware();
+                }
+            });
+        });
+
+        ui.add_space(16.0);
+        if pending {
+            crate::visual::status_pill(
+                ui,
+                "СБОР ДАННЫХ В ФОНОВОМ РЕЖИМЕ",
+                crate::visual::Palette::WARNING,
+            );
+        }
+
+        let Some(snapshot) = snapshot else {
+            crate::visual::card().show(ui, |ui| {
+                ui.label(
+                    egui::RichText::new(if pending {
+                        "Получаем сведения об оборудовании…"
+                    } else {
+                        "Данные оборудования пока не загружены."
+                    })
+                    .size(crate::visual::t::BODY)
+                    .color(crate::visual::Palette::MUTED),
+                );
+                if !pending && crate::visual::button_ghost(ui, "ЗАПУСТИТЬ ДИАГНОСТИКУ").clicked() {
+                    self.refresh_hardware();
+                }
+            });
+            return;
+        };
+
+        ui.columns(2, |columns| {
+            crate::visual::card().show(&mut columns[0], |ui| {
+                kicker(ui, "ПРОЦЕССОР");
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new(&snapshot.cpu_model)
+                        .size(crate::visual::t::TITLE)
+                        .strong()
+                        .color(crate::visual::Palette::TEXT),
+                );
+                ui.add_space(8.0);
+                ui.label(format!("Производитель: {}", snapshot.cpu_vendor));
+                ui.label(format!("Архитектура: {}", snapshot.cpu_arch));
+                ui.label(format!("Логических потоков: {}", snapshot.logical_cores));
+                ui.label(format!(
+                    "Физических ядер: {}",
+                    snapshot.physical_cores.map(|value| value.to_string()).unwrap_or_else(|| "не определено".into())
+                ));
+                ui.label(format!(
+                    "Частота по данным ОС: {}",
+                    snapshot.cpu_frequency_mhz.map(|value| format!("{value} МГц")).unwrap_or_else(|| "недоступна".into())
+                ));
+            });
+
+            crate::visual::card().show(&mut columns[1], |ui| {
+                kicker(ui, "ПАМЯТЬ");
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new(crate::maintenance::format_bytes(snapshot.total_memory_bytes))
+                        .size(crate::visual::t::TITLE)
+                        .strong()
+                        .color(crate::visual::Palette::TEXT),
+                );
+                ui.label("Общий объём физической памяти");
+                ui.add_space(8.0);
+                ui.label(format!(
+                    "Доступно сейчас: {}",
+                    crate::maintenance::format_bytes(snapshot.available_memory_bytes)
+                ));
+                ui.label(format!("ОС: {} {}", snapshot.os_name, snapshot.os_version));
+            });
+        });
+
+        ui.add_space(12.0);
+        ui.columns(2, |columns| {
+            crate::visual::card().show(&mut columns[0], |ui| {
+                kicker(ui, "NVIDIA GPU · READ ONLY");
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new(&snapshot.gpu_status)
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+                for gpu in &snapshot.nvidia_gpus {
+                    ui.separator();
+                    ui.label(
+                        egui::RichText::new(&gpu.name)
+                            .strong()
+                            .color(crate::visual::Palette::TEXT),
+                    );
+                    ui.label(format!("Драйвер: {}", if gpu.driver_version.is_empty() { "не определён" } else { gpu.driver_version.as_str() }));
+                    ui.label(format!(
+                        "Видеопамять: {} / {} МБ",
+                        gpu.memory_used_mb.map(|value| value.to_string()).unwrap_or_else(|| "—".into()),
+                        gpu.memory_total_mb.map(|value| value.to_string()).unwrap_or_else(|| "—".into())
+                    ));
+                    ui.label(format!(
+                        "Загрузка GPU: {}",
+                        gpu.utilization_percent.map(|value| format!("{value:.0}%")).unwrap_or_else(|| "—".into())
+                    ));
+                    ui.label(format!(
+                        "Температура GPU: {}",
+                        gpu.temperature_c.map(|value| format!("{value:.0} °C")).unwrap_or_else(|| "—".into())
+                    ));
+                }
+            });
+
+            crate::visual::card().show(&mut columns[1], |ui| {
+                kicker(ui, "ТЕМПЕРАТУРНЫЕ ДАТЧИКИ");
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new(&snapshot.sensor_status)
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+                for sensor in &snapshot.sensors {
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new(&sensor.label)
+                                .strong()
+                                .color(crate::visual::Palette::TEXT),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            crate::visual::status_pill(
+                                ui,
+                                &format!("{:.1} °C", sensor.current_c),
+                                crate::visual::Palette::BLUE,
+                            );
+                        });
+                    });
+                }
+            });
+        });
+
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new("Ограничения: системные ACPI/WMI температуры не являются гарантированными показаниями температуры кристалла CPU/GPU. Подробные метрики GPU сейчас доступны через NVIDIA nvidia-smi; настройки драйвера программа не изменяет.")
+                .size(crate::visual::t::KICKER)
+                .color(crate::visual::Palette::MUTED),
+        );
     }
 
     fn settings(&mut self, ui: &mut egui::Ui) {
@@ -1612,6 +1809,17 @@ impl eframe::App for HertzTuneApp {
             self.ram.refresh_now();
         }
 
+        match self.hardware_receiver.try_recv() {
+            Ok(snapshot) => {
+                self.hardware_snapshot = Some(snapshot);
+                self.hardware_pending = false;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.hardware_pending = false;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+        }
+
         match self.status_receiver.try_recv() {
             Ok(statuses) => {
                 self.tweak_status = statuses;
@@ -1856,6 +2064,14 @@ impl eframe::App for HertzTuneApp {
                             }
                             if crate::visual::HertzRender::top_tab_item(
                                 ui,
+                                "cpu",
+                                "Оборудование",
+                                self.page == Page::Hardware,
+                            ) {
+                                self.navigate(Page::Hardware);
+                            }
+                            if crate::visual::HertzRender::top_tab_item(
+                                ui,
                                 "wrench",
                                 "Обслуживание",
                                 self.page == Page::Maintenance,
@@ -1944,6 +2160,7 @@ impl eframe::App for HertzTuneApp {
                                 Page::Home => self.home(ui),
                                 Page::Tweaks => self.tweaks(ui),
                                 Page::Ram => self.ram_assistant(ui),
+                                Page::Hardware => self.hardware_page(ui),
                                 Page::Maintenance => self.maintenance(ui),
                                 Page::History => self.history(ui),
                                 Page::Settings => self.settings(ui),

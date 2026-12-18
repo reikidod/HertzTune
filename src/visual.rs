@@ -88,6 +88,7 @@ impl HertzRender {
             "Обзор" => "Сводка системы, загрузка CPU/RAM и быстрый доступ к разделам.",
             "Оптимизация" => "Каталог параметров Windows. Изучайте назначение твиков, применяйте их и выполняйте откат.",
             "ОЗУ" => "Мониторинг памяти, мягкое закрытие и ручное завершение выбранных приложений.",
+            "Оборудование" => "Аппаратная диагностика CPU, памяти, NVIDIA GPU и доступных температурных датчиков.",
             "Обслуживание" => "Очистка временных файлов, управление автозагрузкой и точка восстановления Windows.",
             "Журнал" => "История операций HertzTune и сведения о выполненных изменениях.",
             "Настройки" => "Параметры приложения и обновления HertzTune.",
@@ -336,6 +337,20 @@ fn draw_nav_icon(
             }
             line(center + vec2(-9.0, -3.0), center + vec2(-6.0, -3.0));
             line(center + vec2(6.0, 3.0), center + vec2(9.0, 3.0));
+        }
+        "cpu" => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(center, vec2(12.0, 12.0)),
+                2.0,
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            for offset in [-4.0, 0.0, 4.0] {
+                line(center + vec2(offset, -9.0), center + vec2(offset, -6.0));
+                line(center + vec2(offset, 6.0), center + vec2(offset, 9.0));
+                line(center + vec2(-9.0, offset), center + vec2(-6.0, offset));
+                line(center + vec2(6.0, offset), center + vec2(9.0, offset));
+            }
         }
         "history" => {
             painter.circle_stroke(center, 7.0, stroke);
