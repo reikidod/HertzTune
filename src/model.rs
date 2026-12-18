@@ -46,7 +46,7 @@ impl Risk {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RegistryHive {
     CurrentUser,
     LocalMachine,
@@ -247,4 +247,85 @@ pub fn catalog() -> Vec<Tweak> {
         reg("edge-startup-boost-off", "Отключить Startup Boost в Edge", "Запрещает Edge предварительно запускаться в фоне.", "StartupBoostEnabled = 0 в политике Edge.", System, Low, LocalMachine, r"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", Dword, "0", Reasoned, "Освобождает ресурсы после закрытия браузера; первый запуск может быть медленнее.", None, true),
         reg("edge-background-mode-off", "Отключить фоновые процессы Edge", "Запрещает Edge продолжать работу после закрытия окна.", "BackgroundModeEnabled = 0 в политике Edge.", System, Low, LocalMachine, r"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", Dword, "0", Reasoned, "Убирает фоновые процессы Edge после закрытия окон.", None, true),
     ]
+}
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CatalogValidationError {
+    DuplicateId(String),
+    InvalidId(String),
+    InvalidKeyPath(String),
+    InvalidValueName(String),
+    InvalidValue(String),
+}
+
+impl std::fmt::Display for CatalogValidationError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DuplicateId(id) => write!(formatter, "повторяющийся ID: {id}"),
+            Self::InvalidId(id) => write!(formatter, "некорректный ID: {id}"),
+            Self::InvalidKeyPath(id) => write!(formatter, "некорректный путь реестра у {id}"),
+            Self::InvalidValueName(id) => write!(formatter, "некорректное имя значения у {id}"),
+            Self::InvalidValue(id) => write!(formatter, "некорректное значение у {id}"),
+        }
+    }
+}
+
+impl std::error::Error for CatalogValidationError {}
+
+pub fn validate_catalog(items: &[Tweak]) -> Result<(), CatalogValidationError> {
+    let mut ids = std::collections::HashSet::with_capacity(items.len());
+    for item in items {
+        validate_tweak(item)?;
+        if !ids.insert(item.id) {
+            return Err(CatalogValidationError::DuplicateId(item.id.into()));
+        }
+    }
+    Ok(())
+}
+
+pub fn validate_tweak(item: &Tweak) -> Result<(), CatalogValidationError> {
+    if item.id.is_empty()
+        || !item
+            .id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+    {
+        return Err(CatalogValidationError::InvalidId(item.id.into()));
+    }
+
+    if item.key_path.is_empty()
+        || item.key_path.starts_with('\\')
+        || item.key_path.ends_with('\\')
+        || item.key_path.split('\\').any(|part| {
+            part.is_empty() || part == "." || part == ".." || part.contains('/')
+        })
+    {
+        return Err(CatalogValidationError::InvalidKeyPath(item.id.into()));
+    }
+
+    if item.value_name.is_empty()
+        || item.value_name.contains('\\')
+        || item.value_name.contains('/')
+    {
+        return Err(CatalogValidationError::InvalidValueName(item.id.into()));
+    }
+
+    if matches!(item.value_type, ValueType::Dword) && item.enabled_data.parse::<u32>().is_err() {
+        return Err(CatalogValidationError::InvalidValue(item.id.into()));
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod catalog_validation_tests {
+    use super::{catalog, validate_catalog};
+
+    #[test]
+    fn built_in_catalog_has_unique_ids_and_safe_registry_paths() {
+        let items = catalog();
+        assert_eq!(items.len(), 90);
+        assert!(validate_catalog(&items).is_ok());
+    }
 }

@@ -1,4 +1,7 @@
 use crate::monitor::SystemMonitor;
+use crate::engine::TweakState;
+use crate::journal::HistoryEntry;
+use std::sync::Arc;
 use crate::ram::RamManager;
 use crate::{
     engine,
@@ -17,12 +20,33 @@ enum Page {
     Ram,
 }
 
+struct TweakOperationCompletion {
+    id: String,
+    action: String,
+    result: Result<(), engine::TweakError>,
+    history: Result<Vec<HistoryEntry>, String>,
+}
+
+struct StartupCompletion {
+    entries: Result<Vec<crate::maintenance::StartupEntry>, String>,
+    history_detail: Option<String>,
+}
+
 pub struct HertzTuneApp {
     page: Page,
     page_transition_id: u64,
     catalog: Vec<Tweak>,
     tweak_status: std::collections::HashMap<&'static str, (bool, bool)>,
     status_refreshed_at: std::time::Instant,
+    status_pending: bool,
+    status_sender: std::sync::mpsc::Sender<std::collections::HashMap<&'static str, (bool, bool)>>,
+    status_receiver: std::sync::mpsc::Receiver<std::collections::HashMap<&'static str, (bool, bool)>>,
+    operation_pending: bool,
+    operation_sender: std::sync::mpsc::Sender<TweakOperationCompletion>,
+    operation_receiver: std::sync::mpsc::Receiver<TweakOperationCompletion>,
+    restore_pending: bool,
+    restore_sender: std::sync::mpsc::Sender<Result<String, String>>,
+    restore_receiver: std::sync::mpsc::Receiver<Result<String, String>>,
     selected_category: Option<Category>,
     tweak_search: String,
     notice: String,
@@ -33,8 +57,15 @@ pub struct HertzTuneApp {
     ram: RamManager,
     temp_cleaner: crate::maintenance::TempCleaner,
     cleanup_preview: Option<crate::maintenance::CleanupReport>,
+    cleanup_task: Option<crate::maintenance::CleanupTask>,
+    cleanup_task_is_delete: bool,
     startup_entries: Vec<crate::maintenance::StartupEntry>,
     startup_notice: String,
+    startup_pending: bool,
+    startup_sender: std::sync::mpsc::Sender<StartupCompletion>,
+    startup_receiver: std::sync::mpsc::Receiver<StartupCompletion>,
+    history_entries: Arc<Vec<HistoryEntry>>,
+    history_error: Option<String>,
     maintenance_notice: String,
     update_status: String,
     update_running: bool,
@@ -43,7 +74,30 @@ pub struct HertzTuneApp {
     logo: Option<egui::TextureHandle>,
 }
 
+fn pending_confirmation_from_args() -> Option<String> {
+    let arguments = std::env::args().skip(1).collect::<Vec<_>>();
+    arguments.windows(3).find_map(|window| {
+        if window[0] == "--hertztune-confirm"
+            && matches!(window[1].as_str(), "apply" | "revert")
+        {
+            Some(format!("{}:{}", window[1], window[2]))
+        } else {
+            None
+        }
+    })
+}
+
 impl HertzTuneApp {
+    pub fn cancel_temp_cleanup(&self) {
+        if let Some(task) = &self.cleanup_task {
+            task.cancel();
+        }
+    }
+
+    pub fn temp_cleanup_progress(&self) -> Option<crate::maintenance::CleanupProgress> {
+        self.cleanup_task.as_ref().map(|task| task.progress())
+    }
+
     fn navigate(&mut self, page: Page) {
         if self.page != page {
             self.page = page;
@@ -52,14 +106,38 @@ impl HertzTuneApp {
     }
 
     fn refresh_tweak_status(&mut self) {
-        let mut statuses = std::collections::HashMap::with_capacity(self.catalog.len());
-        for tweak in &self.catalog {
-            let has_backup = matches!(persistence::load_backup(tweak.id), Ok(Some(_)));
-            let is_applied = has_backup && matches!(engine::is_applied(tweak), Ok(true));
-            statuses.insert(tweak.id, (has_backup, is_applied));
+        if self.status_pending {
+            return;
         }
-        self.tweak_status = statuses;
-        self.status_refreshed_at = std::time::Instant::now();
+
+        let catalog = self.catalog.clone();
+        let sender = self.status_sender.clone();
+        match std::thread::Builder::new()
+            .name("hertztune-tweak-status".into())
+            .spawn(move || {
+                let mut statuses = std::collections::HashMap::with_capacity(catalog.len());
+                for tweak in &catalog {
+                    let has_backup = matches!(persistence::load_backup(tweak.id), Ok(Some(_)));
+                    let state = engine::inspect_state(tweak);
+                        let is_applied = matches!(&state, Ok(TweakState::Applied));
+                    let has_recoverable_state = matches!(
+                        &state,
+                        Ok(TweakState::Applied | TweakState::PartiallyApplied | TweakState::Drifted)
+                    ) && has_backup;
+                    statuses.insert(tweak.id, (has_recoverable_state || has_backup, is_applied));
+                }
+                let _ = sender.send(statuses);
+            })
+        {
+            Ok(_) => {
+                self.status_pending = true;
+                self.status_refreshed_at = std::time::Instant::now();
+            }
+            Err(error) => {
+                self.notice = format!("Не удалось обновить состояние твиков: {error}");
+                self.status_refreshed_at = std::time::Instant::now();
+            }
+        }
     }
 
     fn save_ram_config(&mut self) {
@@ -70,35 +148,86 @@ impl HertzTuneApp {
     }
 
     fn refresh_startup(&mut self) {
-        match crate::maintenance::scan_startup_items() {
-            Ok(entries) => {
-                self.startup_entries = entries;
-                self.startup_notice = format!(
-                    "Найдено записей автозагрузки: {}.",
-                    self.startup_entries.len()
-                );
+        if self.startup_pending {
+            return;
+        }
+        let sender = self.startup_sender.clone();
+        match std::thread::Builder::new()
+            .name("hertztune-startup-scan".into())
+            .spawn(move || {
+                let result = crate::maintenance::scan_startup_inventory().map(|inventory| {
+                    let task_count = inventory.scheduled_tasks.len();
+                    tracing::info!(scheduled_task_count = task_count, "read-only scheduled task inventory refreshed");
+                    let mut entries = inventory.registry;
+                    entries.extend(inventory.folders.into_iter().map(|folder| {
+                        crate::maintenance::StartupEntry {
+                            scope: folder.scope,
+                            name: folder.name,
+                            command: folder.path.to_string_lossy().into_owned(),
+                            enabled: folder.enabled,
+                        }
+                    }));
+                    entries
+                });
+                let _ = sender.send(StartupCompletion {
+                    entries: result,
+                    history_detail: None,
+                });
+            })
+        {
+            Ok(_) => {
+                self.startup_pending = true;
             }
             Err(error) => {
-                self.startup_entries.clear();
-                self.startup_notice = error;
+                self.startup_notice = format!("Не удалось запустить сканирование автозагрузки: {error}");
             }
         }
     }
 
     fn record_history(&mut self, action: &str, detail: &str) {
-        let entry = persistence::HistoryEntry {
-            action: action.into(),
-            tweak_id: "maintenance".into(),
-            detail: detail.into(),
-            timestamp: chrono::Utc::now().to_rfc3339(),
+        let display_name = match action {
+            "temp-cleanup" => "Очистка временных файлов",
+            "restore-point" => "Точка восстановления Windows",
+            "startup-change" => "Изменение автозагрузки",
+            "process-terminate" => "Завершение приложения",
+            _ => "Обслуживание системы",
         };
-        if let Err(error) = persistence::append_history(&entry) {
-            self.notice = format!("Действие выполнено, но журнал не записан: {error}");
+        let entry = HistoryEntry::new(action, "maintenance", display_name, detail);
+        match persistence::append_history(&entry) {
+            Ok(()) => {
+                Arc::make_mut(&mut self.history_entries).push(entry);
+                self.history_error = None;
+            }
+            Err(error) => {
+                self.notice = format!("Действие выполнено, но журнал не записан: {error}");
+            }
         }
     }
 
     pub fn new(ctx: &egui::Context) -> Self {
-        let config = persistence::load_config().unwrap_or_default();
+        let (config, config_error) = match persistence::load_config() {
+            Ok(config) => (config, None),
+            Err(error) => (persistence::AppConfig::default(), Some(error.to_string())),
+        };
+        let (ram_config, ram_config_error) = match persistence::load_ram_config() {
+            Ok(config) => (config, None),
+            Err(error) => (persistence::RamConfig::default(), Some(error.to_string())),
+        };
+        let history_result = persistence::read_history();
+        let (history_entries, history_error) = match history_result {
+            Ok(entries) => (Arc::new(entries), None),
+            Err(error) => (Arc::new(Vec::new()), Some(error.to_string())),
+        };
+        let catalog = model::catalog();
+        if let Err(error) = model::validate_catalog(&catalog) {
+            tracing::error!(error = %error, "built-in tweak catalog validation failed");
+        }
+        let monitor = SystemMonitor::new();
+        let ram = RamManager::with_shared_system(ram_config, monitor.shared_system());
+        let (status_sender, status_receiver) = std::sync::mpsc::channel();
+        let (operation_sender, operation_receiver) = std::sync::mpsc::channel();
+        let (restore_sender, restore_receiver) = std::sync::mpsc::channel();
+        let (startup_sender, startup_receiver) = std::sync::mpsc::channel();
         let (update_sender, update_receiver) = std::sync::mpsc::channel();
         let logo = image::load_from_memory_with_format(
             include_bytes!("../assets/hertztune.png"),
@@ -119,21 +248,40 @@ impl HertzTuneApp {
         let mut app = Self {
             page: Page::Home,
             page_transition_id: 0,
-            catalog: model::catalog(),
+            catalog,
             tweak_status: std::collections::HashMap::new(),
             status_refreshed_at: std::time::Instant::now(),
+            status_pending: false,
+            status_sender,
+            status_receiver,
+            operation_pending: false,
+            operation_sender,
+            operation_receiver,
+            restore_pending: false,
+            restore_sender,
+            restore_receiver,
             selected_category: None,
             tweak_search: String::new(),
-            notice: "Готов к работе. Сначала изучите описание каждого параметра.".into(),
-            confirm_id: None,
+            notice: config_error
+                .or(ram_config_error)
+                .map(|error| format!("Не удалось прочитать пользовательские настройки: {error}"))
+                .unwrap_or_else(|| "Готов к работе. Сначала изучите описание каждого параметра.".into()),
+            confirm_id: pending_confirmation_from_args(),
             risk_acknowledged: config.risk_acknowledged,
             risk_checked: false,
-            monitor: SystemMonitor::new(),
-            ram: RamManager::new(persistence::load_ram_config().unwrap_or_default()),
+            monitor,
+            ram,
             temp_cleaner: crate::maintenance::TempCleaner::new(),
             cleanup_preview: None,
+            cleanup_task: None,
+            cleanup_task_is_delete: false,
             startup_entries: Vec::new(),
             startup_notice: "Список автозагрузки ещё не загружен.".into(),
+            startup_pending: false,
+            startup_sender,
+            startup_receiver,
+            history_entries,
+            history_error,
             maintenance_notice: String::new(),
             update_status: "Ожидает проверки.".into(),
             update_running: false,
@@ -141,8 +289,9 @@ impl HertzTuneApp {
             update_sender,
             logo,
         };
-        app.refresh_tweak_status();
+        app.monitor.refresh_now();
         app.ram.refresh_now();
+        app.refresh_tweak_status();
         app.refresh_startup();
         app
     }
@@ -1130,8 +1279,11 @@ impl HertzTuneApp {
                 );
                 ui.add_space(12.0);
                 ui.horizontal_wrapped(|ui| {
-                    if crate::visual::button_ghost(ui, "СКАНИРОВАТЬ").clicked() {
-                        self.cleanup_preview = Some(self.temp_cleaner.scan());
+                    if crate::visual::button_ghost(ui, "СКАНИРОВАТЬ").clicked()
+                        && self.cleanup_task.is_none()
+                    {
+                        self.cleanup_task = Some(self.temp_cleaner.spawn_scan());
+                        self.cleanup_task_is_delete = false;
                     }
                     let can_clean = preview.map(|report| report.files > 0).unwrap_or(false);
                     if ui
@@ -1250,22 +1402,46 @@ impl HertzTuneApp {
                                 });
                             });
                         });
-                    if changed {
-                        match crate::maintenance::set_startup_item_enabled(&entry, enabled) {
-                            Ok(()) => {
-                                let detail = format!(
-                                    "{}: автозагрузка {} ({})",
-                                    entry.name,
-                                    if enabled { "включена" } else { "отключена" },
-                                    entry.scope.label()
-                                );
-                                self.maintenance_notice = detail.clone();
-                                self.record_history("startup-change", &detail);
-                                self.refresh_startup();
-                            }
+                    if changed && !self.startup_pending {
+                        let sender = self.startup_sender.clone();
+                        let entry_for_worker = entry.clone();
+                        let detail = format!(
+                            "{}: автозагрузка {} ({})",
+                            entry.name,
+                            if enabled { "включена" } else { "отключена" },
+                            entry.scope.label()
+                        );
+                        match std::thread::Builder::new()
+                            .name("hertztune-startup-change".into())
+                            .spawn(move || {
+                                let result = crate::maintenance::set_startup_item_enabled(
+                                    &entry_for_worker,
+                                    enabled,
+                                )
+                                .and_then(|()| {
+                                    crate::maintenance::scan_startup_inventory().map(|inventory| {
+                                        let mut entries = inventory.registry;
+                                        entries.extend(inventory.folders.into_iter().map(|folder| {
+                                            crate::maintenance::StartupEntry {
+                                                scope: folder.scope,
+                                                name: folder.name,
+                                                command: folder.path.to_string_lossy().into_owned(),
+                                                enabled: folder.enabled,
+                                            }
+                                        }));
+                                        entries
+                                    })
+                                });
+                                let completion = StartupCompletion {
+                                    history_detail: result.as_ref().ok().map(|_| detail),
+                                    entries: result,
+                                };
+                                let _ = sender.send(completion);
+                            })
+                        {
+                            Ok(_) => self.startup_pending = true,
                             Err(error) => {
-                                self.maintenance_notice = error;
-                                self.refresh_startup();
+                                self.maintenance_notice = format!("Не удалось изменить автозагрузку: {error}");
                             }
                         }
                     }
@@ -1283,7 +1459,11 @@ impl HertzTuneApp {
             "Хронология применений и откатов с результатом каждой операции.",
         );
         ui.add_space(14.0);
-        match persistence::read_history() {
+        let history_result = match &self.history_error {
+            Some(error) => Err(error.clone()),
+            None => Ok(self.history_entries.clone()),
+        };
+        match history_result {
             Ok(items) if items.is_empty() => {
                 crate::visual::card().show(ui, |ui| {
                     let available = ui.available_size();
@@ -1415,10 +1595,141 @@ impl HertzTuneApp {
 impl eframe::App for HertzTuneApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         crate::visual::HertzRender::paint_canvas(ctx);
-        self.monitor.refresh_if_due();
-        self.ram.refresh_if_due();
-        if self.status_refreshed_at.elapsed() >= std::time::Duration::from_secs(2) {
+        let minimized = ctx.input(|input| input.viewport().minimized.unwrap_or(false));
+        if !minimized && self.monitor.refresh_if_due() {
+            // One clock refreshes CPU, RAM and process snapshots from the same System instance.
+            self.ram.refresh_now();
+        }
+
+        match self.status_receiver.try_recv() {
+            Ok(statuses) => {
+                self.tweak_status = statuses;
+                self.status_pending = false;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.status_pending = false;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+        }
+        if !self.status_pending
+            && self.status_refreshed_at.elapsed() >= std::time::Duration::from_secs(2)
+        {
             self.refresh_tweak_status();
+        }
+
+        match self.operation_receiver.try_recv() {
+            Ok(completion) => {
+                self.operation_pending = false;
+                let needs_elevation =
+                    matches!(&completion.result, Err(engine::TweakError::NeedsElevation));
+                self.notice = match completion.result {
+                    Ok(()) => "Операция выполнена.".into(),
+                    Err(engine::TweakError::HistoryAfterApply(error)) => {
+                        format!("Настройка применена, но история не записана: {error}")
+                    }
+                    Err(error) => format!("Операция не выполнена: {error}"),
+                };
+                if needs_elevation {
+                    let arguments = vec![
+                        "--hertztune-confirm".to_string(),
+                        completion.action.clone(),
+                        completion.id.clone(),
+                    ];
+                    match crate::system_info::restart_as_administrator_with_args(&arguments) {
+                        Ok(()) => {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                            return;
+                        }
+                        Err(error) => {
+                            self.notice = format!("Не удалось запросить повышение прав: {error}");
+                        }
+                    }
+                }
+                match completion.history {
+                    Ok(entries) => {
+                        self.history_entries = Arc::new(entries);
+                        self.history_error = None;
+                    }
+                    Err(error) => self.history_error = Some(error),
+                }
+                tracing::info!(
+                    operation = %completion.action,
+                    tweak_id = %completion.id,
+                    "registry operation completed"
+                );
+                self.refresh_tweak_status();
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.operation_pending = false;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+        }
+
+        match self.restore_receiver.try_recv() {
+            Ok(result) => {
+                self.restore_pending = false;
+                match result {
+                    Ok(detail) => {
+                        self.maintenance_notice = detail.clone();
+                        self.record_history("restore-point", &detail);
+                    }
+                    Err(error) => self.maintenance_notice = error,
+                }
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.restore_pending = false;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+        }
+
+        match self.startup_receiver.try_recv() {
+            Ok(completion) => {
+                self.startup_pending = false;
+                match completion.entries {
+                    Ok(entries) => {
+                        self.startup_entries = entries;
+                        self.startup_notice = format!(
+                            "Найдено записей автозагрузки: {}.",
+                            self.startup_entries.len()
+                        );
+                    }
+                    Err(error) => {
+                        self.startup_notice = error;
+                    }
+                }
+                if let Some(detail) = completion.history_detail {
+                    self.maintenance_notice = detail.clone();
+                    self.record_history("startup-change", &detail);
+                }
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.startup_pending = false;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+        }
+
+        let completed_cleanup = self.cleanup_task.as_ref().and_then(|task| task.try_result());
+        if let Some(result) = completed_cleanup {
+            self.cleanup_task = None;
+            match result {
+                Ok(report) => {
+                    self.cleanup_preview = Some(report);
+                    if self.cleanup_task_is_delete {
+                        let detail = format!(
+                            "Очистка Temp: удалено {} файлов, пропущено {}, ошибок {}, освобождено {}.",
+                            report.files,
+                            report.skipped,
+                            report.errors,
+                            report.size_label()
+                        );
+                        self.maintenance_notice = detail.clone();
+                        self.record_history("temp-cleanup", &detail);
+                    }
+                }
+                Err(error) => {
+                    self.maintenance_notice = format!("Операция Temp завершилась с ошибкой: {error}");
+                }
+            }
         }
         if let Ok(message) = self.update_receiver.try_recv() {
             match message {
@@ -1435,7 +1746,11 @@ impl eframe::App for HertzTuneApp {
                 }
             }
         }
-        ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        ctx.request_repaint_after(if minimized {
+            std::time::Duration::from_secs(5)
+        } else {
+            std::time::Duration::from_secs(1)
+        });
         if self.risk_acknowledged {
             egui::TopBottomPanel::top("hertztune_navigation")
                 .frame(
@@ -1679,21 +1994,39 @@ impl eframe::App for HertzTuneApp {
                         if ui.button("Подтвердить").clicked() {
                             match action {
                                 "apply" | "revert" => {
-                                    if let Some(tweak) = self.catalog.iter().find(|t| t.id == id) {
-                                        let result = if action == "apply" {
-                                            engine::apply(tweak)
-                                        } else {
-                                            engine::revert(tweak)
-                                        };
-                                        self.notice = match result {
-                                            Ok(()) => "Операция выполнена.".into(),
-                                            Err(engine::TweakError::HistoryAfterApply(error)) => {
-                                                format!("Настройка применена, но история не записана: {error}")
+                                    if self.operation_pending {
+                                    } else if let Some(tweak) =
+                                        self.catalog.iter().find(|tweak| tweak.id == id).cloned()
+                                    {
+                                        let action_name = action.to_string();
+                                        let operation_id = id.to_string();
+                                        let sender = self.operation_sender.clone();
+                                        let spawn_result = std::thread::Builder::new()
+                                            .name("hertztune-registry-operation".into())
+                                            .spawn(move || {
+                                                let result = if action_name == "apply" {
+                                                    engine::apply(&tweak)
+                                                } else {
+                                                    engine::revert(&tweak)
+                                                };
+                                                let history = persistence::read_history()
+                                                    .map_err(|error| error.to_string());
+                                                let _ = sender.send(TweakOperationCompletion {
+                                                    id: operation_id,
+                                                    action: action_name,
+                                                    result,
+                                                    history,
+                                                });
+                                            });
+                                        match spawn_result {
+                                            Ok(_) => {
+                                                self.operation_pending = true;
                                             }
-                                            Err(error) => format!("Операция не выполнена: {error}"),
-                                        };
+                                            Err(error) => {
+                                                self.notice = format!("Не удалось запустить операцию: {error}");
+                                            }
+                                        }
                                     }
-                                    self.refresh_tweak_status();
                                 }
                                 "terminate" => {
                                     if let Ok(pid) = id.parse::<u32>() {
@@ -1711,23 +2044,27 @@ impl eframe::App for HertzTuneApp {
                                     }
                                 }
                                 "cleanup-temp" => {
-                                    let report = self.temp_cleaner.clean();
-                                    self.cleanup_preview = Some(report);
-                                    let detail = format!(
-                                        "Очистка Temp: удалено {} файлов, освобождено {}.",
-                                        report.files,
-                                        report.size_label()
-                                    );
-                                    self.maintenance_notice = detail.clone();
-                                    self.record_history("temp-cleanup", &detail);
+                                    if self.cleanup_task.is_none() {
+                                        self.cleanup_task = Some(self.temp_cleaner.spawn_clean());
+                                        self.cleanup_task_is_delete = true;
+                                    }
                                 }
                                 "restore-point" => {
-                                    match crate::maintenance::create_restore_point() {
-                                        Ok(detail) => {
-                                            self.maintenance_notice = detail.clone();
-                                            self.record_history("restore-point", &detail);
+                                    if !self.restore_pending {
+                                        let sender = self.restore_sender.clone();
+                                        match std::thread::Builder::new()
+                                            .name("hertztune-restore-point".into())
+                                            .spawn(move || {
+                                                let result = crate::maintenance::create_restore_point()
+                                                    .map_err(|error| error.to_string());
+                                                let _ = sender.send(result);
+                                            })
+                                        {
+                                            Ok(_) => self.restore_pending = true,
+                                            Err(error) => {
+                                                self.maintenance_notice = format!("Не удалось запустить создание точки восстановления: {error}");
+                                            }
                                         }
-                                        Err(error) => self.maintenance_notice = error,
                                     }
                                 }
                                 _ => {}
@@ -1743,7 +2080,11 @@ impl eframe::App for HertzTuneApp {
                 self.confirm_id = None;
             }
         }
-        ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        ctx.request_repaint_after(if minimized {
+            std::time::Duration::from_secs(5)
+        } else {
+            std::time::Duration::from_secs(1)
+        });
     }
 }
 

@@ -312,10 +312,21 @@ while (Get-Process -Id $ParentProcessId -ErrorAction SilentlyContinue) {{
     Start-Sleep -Milliseconds 500
 }}
 
+$BackupExe = $TargetExe + '.update-backup-' + [Guid]::NewGuid().ToString('N')
 $ExitCode = 1
 try {{
+    # SHA-256 was validated before the helper was spawned. Reject invalid Authenticode
+    # signatures while allowing official builds which have not yet been code-signed.
+    $Signature = Get-AuthenticodeSignature -LiteralPath $PayloadPath
+    if ($Signature.Status -notin @('Valid', 'NotSigned')) {{
+        throw "Подпись установщика/EXE недействительна: $($Signature.Status). Обновление отменено."
+    }}
+
     if ($Mode -eq 'installer') {{
-        # Inno Setup: тихая переустановка поверх найденного экземпляра.
+        # Preserve the current binary so a failed Inno Setup run can restore the old app.
+        if (Test-Path -LiteralPath $TargetExe) {{
+            Copy-Item -LiteralPath $TargetExe -Destination $BackupExe
+        }}
         $Arguments = @(
             '/VERYSILENT',
             '/SUPPRESSMSGBOXES',
@@ -329,11 +340,9 @@ try {{
         $ExitCode = $SetupProcess.ExitCode
     }}
     else {{
-        # Portable: атомарно заменяем только EXE, не меняя расположение и данные.
+        # Portable: atomically replace only the executable; portable data is untouched.
         $StagedExe = Join-Path (Split-Path -Parent $TargetExe) '.HertzTune-update-staged.exe'
-        $BackupExe = $TargetExe + '.update-backup'
         Copy-Item -LiteralPath $PayloadPath -Destination $StagedExe -Force
-        Remove-Item -LiteralPath $BackupExe -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $TargetExe) {{
             [System.IO.File]::Replace($StagedExe, $TargetExe, $BackupExe, $true)
         }}
@@ -341,7 +350,6 @@ try {{
             Move-Item -LiteralPath $StagedExe -Destination $TargetExe -Force
         }}
         $ExitCode = 0
-        Remove-Item -LiteralPath $BackupExe -Force -ErrorAction SilentlyContinue
     }}
 
     if ($ExitCode -ne 0) {{
@@ -352,12 +360,18 @@ try {{
     }}
 
     Start-Process -FilePath $TargetExe
+    Start-Sleep -Seconds 2
+    Remove-Item -LiteralPath $BackupExe -Force -ErrorAction SilentlyContinue
 }}
 catch {{
     $FailurePath = Join-Path $env:TEMP 'HertzTune-update-failed.txt'
     $_ | Out-String | Set-Content -LiteralPath $FailurePath -Encoding UTF8
+    if (Test-Path -LiteralPath $BackupExe) {{
+        Copy-Item -LiteralPath $BackupExe -Destination $TargetExe -Force
+        Remove-Item -LiteralPath $BackupExe -Force -ErrorAction SilentlyContinue
+    }}
     if (Test-Path -LiteralPath $TargetExe) {{
-        Start-Process -FilePath $TargetExe
+        Start-Process -FilePath $TargetExe -ErrorAction SilentlyContinue
     }}
 }}
 

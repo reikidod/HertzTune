@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf};
+use std::{fs, io::Write, path::PathBuf};
 use thiserror::Error;
+
+pub use crate::journal::HistoryEntry;
 
 #[derive(Debug, Error)]
 pub enum StoreError {
@@ -10,30 +12,33 @@ pub enum StoreError {
     Io(#[from] std::io::Error),
     #[error("Ошибка JSON: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("Повреждена запись истории в строке {line}: {source}")]
-    HistoryLine {
-        line: usize,
-        source: serde_json::Error,
-    },
+    #[error("Резервная копия с таким ID уже существует")]
+    BackupAlreadyExists,
+    #[error("Некорректный ID резервной копии")]
+    InvalidBackupId,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackupRecord {
     pub tweak_id: String,
     pub key_path: String,
     pub value_name: String,
+    #[serde(default = "default_key_existed")]
+    pub key_existed: bool,
+    #[serde(default)]
+    pub existing_ancestors: Vec<String>,
     pub previous_type: Option<u32>,
     pub previous_bytes: Option<Vec<u8>>,
+    #[serde(default)]
+    pub applied_type: Option<u32>,
+    #[serde(default)]
+    pub applied_bytes: Option<Vec<u8>>,
     pub applied_value: String,
     pub created_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct HistoryEntry {
-    pub action: String,
-    pub tweak_id: String,
-    pub detail: String,
-    pub timestamp: String,
+fn default_key_existed() -> bool {
+    true
 }
 
 pub fn data_dir() -> Result<PathBuf, StoreError> {
@@ -56,61 +61,81 @@ pub fn data_dir() -> Result<PathBuf, StoreError> {
     Ok(dir)
 }
 
+fn valid_backup_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 pub fn save_backup(record: &BackupRecord) -> Result<(), StoreError> {
-    let path = data_dir()?
-        .join("backups")
-        .join(format!("{}.json", record.tweak_id));
-    let temp = path.with_extension("json.tmp");
-    fs::write(&temp, serde_json::to_vec_pretty(record)?)?;
-    if path.exists() {
-        fs::remove_file(&path)?;
+    if !valid_backup_id(&record.tweak_id) {
+        return Err(StoreError::InvalidBackupId);
     }
-    fs::rename(temp, path)?;
-    Ok(())
+    let directory = data_dir()?.join("backups");
+    let path = directory.join(format!("{}.json", record.tweak_id));
+    if path.exists() {
+        return Err(StoreError::BackupAlreadyExists);
+    }
+
+    let temp = directory.join(format!(
+        ".{}.{}.tmp",
+        record.tweak_id,
+        std::process::id()
+    ));
+    let bytes = serde_json::to_vec_pretty(record)?;
+    let write_result = (|| {
+        let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
+        file.write_all(&bytes)?;
+        file.sync_all()?;
+        drop(file);
+        // A hard link is an atomic create-if-absent operation on the same volume.
+        fs::hard_link(&temp, &path)?;
+        fs::remove_file(&temp)?;
+        Ok::<(), std::io::Error>(())
+    })();
+    if write_result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    match write_result {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            Err(StoreError::BackupAlreadyExists)
+        }
+        Err(error) => Err(StoreError::Io(error)),
+    }
 }
 
 pub fn load_backup(id: &str) -> Result<Option<BackupRecord>, StoreError> {
-    let path = data_dir()?.join("backups").join(format!("{id}.json"));
-    if !path.exists() {
-        return Ok(None);
+    if !valid_backup_id(id) {
+        return Err(StoreError::InvalidBackupId);
     }
-    Ok(Some(serde_json::from_slice(&fs::read(path)?)?))
+    let path = data_dir()?.join("backups").join(format!("{id}.json"));
+    match fs::read(path) {
+        Ok(contents) => Ok(Some(serde_json::from_slice(&contents)?)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(StoreError::Io(error)),
+    }
 }
 
 pub fn remove_backup(id: &str) -> Result<(), StoreError> {
-    let path = data_dir()?.join("backups").join(format!("{id}.json"));
-    if path.exists() {
-        fs::remove_file(path)?;
+    if !valid_backup_id(id) {
+        return Err(StoreError::InvalidBackupId);
     }
-    Ok(())
+    let path = data_dir()?.join("backups").join(format!("{id}.json"));
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(StoreError::Io(error)),
+    }
 }
 
 pub fn append_history(entry: &HistoryEntry) -> Result<(), StoreError> {
-    use std::io::Write;
-    let path = data_dir()?.join("history").join("operations.jsonl");
-    let mut file = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    writeln!(file, "{}", serde_json::to_string(entry)?)?;
-    Ok(())
+    crate::journal::append_history(entry)
 }
 
 pub fn read_history() -> Result<Vec<HistoryEntry>, StoreError> {
-    let path = data_dir()?.join("history").join("operations.jsonl");
-    if !path.exists() {
-        return Ok(Vec::new());
-    }
-    let text = fs::read_to_string(path)?;
-    text.lines()
-        .enumerate()
-        .map(|(index, line)| {
-            serde_json::from_str(line).map_err(|source| StoreError::HistoryLine {
-                line: index + 1,
-                source,
-            })
-        })
-        .collect()
+    crate::journal::read_history()
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -120,23 +145,17 @@ pub struct AppConfig {
 
 pub fn load_config() -> Result<AppConfig, StoreError> {
     let path = data_dir()?.join("config.json");
-    if !path.exists() {
-        return Ok(AppConfig::default());
+    match fs::read(path) {
+        Ok(contents) => Ok(serde_json::from_slice(&contents)?),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(AppConfig::default()),
+        Err(error) => Err(StoreError::Io(error)),
     }
-    Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 
 pub fn save_config(config: &AppConfig) -> Result<(), StoreError> {
     let path = data_dir()?.join("config.json");
-    let temp = path.with_extension("json.tmp");
-    fs::write(&temp, serde_json::to_vec_pretty(config)?)?;
-    if path.exists() {
-        fs::remove_file(&path)?;
-    }
-    fs::rename(temp, path)?;
-    Ok(())
+    atomic_write_replace(&path, &serde_json::to_vec_pretty(config)?)
 }
-
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -164,21 +183,114 @@ impl Default for RamConfig {
     }
 }
 
+impl RamConfig {
+    pub fn validate_and_normalize(&mut self) {
+        self.idle_minutes = self.idle_minutes.clamp(5, 240);
+        self.min_memory_mb = self.min_memory_mb.clamp(100, 4096);
+        self.memory_pressure_percent = self.memory_pressure_percent.clamp(60, 95);
+
+        fn normalize(values: &mut Vec<String>) {
+            let mut seen = std::collections::HashSet::new();
+            values.retain_mut(|value| {
+                *value = value.trim().to_ascii_lowercase();
+                !value.is_empty()
+                    && value.len() <= 128
+                    && !value.chars().any(|character| matches!(character, '\\' | '/' | ':'))
+                    && seen.insert(value.clone())
+            });
+        }
+        normalize(&mut self.keep_processes);
+        normalize(&mut self.auto_close_processes);
+        let keep = self.keep_processes.iter().cloned().collect::<std::collections::HashSet<_>>();
+        self.auto_close_processes.retain(|name| !keep.contains(name));
+    }
+}
+
 pub fn load_ram_config() -> Result<RamConfig, StoreError> {
     let path = data_dir()?.join("ram-assistant.json");
-    if !path.exists() {
-        return Ok(RamConfig::default());
-    }
-    Ok(serde_json::from_slice(&fs::read(path)?)?)
+    let mut config = match fs::read(path) {
+        Ok(contents) => serde_json::from_slice(&contents)?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => RamConfig::default(),
+        Err(error) => return Err(StoreError::Io(error)),
+    };
+    config.validate_and_normalize();
+    Ok(config)
 }
 
 pub fn save_ram_config(config: &RamConfig) -> Result<(), StoreError> {
     let path = data_dir()?.join("ram-assistant.json");
-    let temp = path.with_extension("json.tmp");
-    fs::write(&temp, serde_json::to_vec_pretty(config)?)?;
-    if path.exists() {
-        fs::remove_file(&path)?;
+    let mut validated = config.clone();
+    validated.validate_and_normalize();
+    atomic_write_replace(&path, &serde_json::to_vec_pretty(&validated)?)
+}
+
+pub(crate) fn atomic_write_replace(path: &std::path::Path, contents: &[u8]) -> Result<(), StoreError> {
+    let parent = path.parent().ok_or(StoreError::NoDataDir)?;
+    fs::create_dir_all(parent)?;
+    let temp = parent.join(format!(
+        ".{}.{}.{}.tmp",
+        path.file_name().and_then(|name| name.to_str()).unwrap_or("data"),
+        std::process::id(),
+        crate::journal::next_temp_id()
+    ));
+    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
+    file.write_all(contents)?;
+    file.sync_all()?;
+    if let Err(error) = atomic_replace(path, &temp) {
+        let _ = fs::remove_file(&temp);
+        return Err(StoreError::Io(error));
     }
-    fs::rename(temp, path)?;
     Ok(())
+}
+
+pub(crate) fn atomic_replace(destination: &std::path::Path, source: &std::path::Path) -> Result<(), StoreError> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+        };
+        let source_wide = source.as_os_str().encode_wide().chain(std::iter::once(0)).collect::<Vec<_>>();
+        let destination_wide = destination.as_os_str().encode_wide().chain(std::iter::once(0)).collect::<Vec<_>>();
+        // SAFETY: Both UTF-16 paths are NUL-terminated and remain alive for the call.
+        if unsafe {
+            MoveFileExW(
+                source_wide.as_ptr(),
+                destination_wide.as_ptr(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
+        } == 0 {
+            return Err(StoreError::Io(std::io::Error::last_os_error()));
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        fs::rename(source, destination)?;
+        Ok(())
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::RamConfig;
+
+    #[test]
+    fn ram_config_ranges_and_process_lists_are_normalized() {
+        let mut config = RamConfig {
+            idle_minutes: 0,
+            min_memory_mb: 99_999,
+            memory_pressure_percent: 10,
+            keep_processes: vec![" Notepad.exe ".into(), "notepad.exe".into()],
+            auto_close_processes: vec!["NOTEPAD.EXE".into(), "calc.exe".into()],
+            ..RamConfig::default()
+        };
+        config.validate_and_normalize();
+        assert_eq!(config.idle_minutes, 5);
+        assert_eq!(config.min_memory_mb, 4096);
+        assert_eq!(config.memory_pressure_percent, 60);
+        assert_eq!(config.keep_processes, vec!["notepad.exe"]);
+        assert_eq!(config.auto_close_processes, vec!["calc.exe"]);
+    }
 }

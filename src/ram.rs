@@ -1,7 +1,12 @@
-use crate::persistence::RamConfig;
+use crate::{
+    memory::SharedSystem,
+    persistence::RamConfig,
+};
 use std::{
+    cell::RefCell,
     collections::{HashMap, HashSet},
-    time::{Duration, Instant},
+    rc::Rc,
+    time::Instant,
 };
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
@@ -18,10 +23,11 @@ pub struct ProcessSnapshot {
 }
 
 pub struct RamManager {
-    system: System,
+    system: SharedSystem,
     config: RamConfig,
-    last_refresh: Instant,
-    last_foreground: HashMap<u32, Instant>,
+    // PID -> (process creation time, last time it was foreground).
+    // The timer is updated for every live process, even while it has no visible window.
+    last_foreground: HashMap<u32, (u64, Instant)>,
     close_requested: HashSet<u32>,
     processes: Vec<ProcessSnapshot>,
     last_action: String,
@@ -29,10 +35,13 @@ pub struct RamManager {
 
 impl RamManager {
     pub fn new(config: RamConfig) -> Self {
+        Self::with_shared_system(config, Rc::new(RefCell::new(System::new())))
+    }
+
+    pub fn with_shared_system(config: RamConfig, system: SharedSystem) -> Self {
         let mut manager = Self {
-            system: System::new(),
+            system,
             config: RamConfig::default(),
-            last_refresh: Instant::now(),
             last_foreground: HashMap::new(),
             close_requested: HashSet::new(),
             processes: Vec::new(),
@@ -42,52 +51,64 @@ impl RamManager {
         manager
     }
 
-    pub fn refresh_if_due(&mut self) {
-        if self.last_refresh.elapsed() >= Duration::from_secs(2) {
-            self.refresh_now();
-        }
-    }
-
     pub fn refresh_now(&mut self) {
-        self.system.refresh_memory();
-        self.system.refresh_processes_specifics(
+        let mut system = self.system.borrow_mut();
+        system.refresh_processes_specifics(
             ProcessesToUpdate::All,
             true,
             ProcessRefreshKind::nothing().with_memory().with_cpu(),
         );
 
         let visible_pids = platform::visible_window_pids();
+        let fullscreen_pids = platform::fullscreen_window_pids();
         let foreground_pid = platform::foreground_pid();
         let now = Instant::now();
         let mut live_pids = HashSet::new();
         let mut snapshots = Vec::new();
-        let total_memory = self.system.total_memory();
-        let used_memory = self.system.used_memory();
+        let total_memory = system.total_memory();
+        let used_memory = system.used_memory();
         let memory_pressure = total_memory > 0
             && used_memory
                 >= total_memory.saturating_mul(self.config.memory_pressure_percent as u64) / 100;
         let idle_limit = u64::from(self.config.idle_minutes) * 60;
         let memory_limit = u64::from(self.config.min_memory_mb) * 1_048_576;
 
-        for (pid, process) in self.system.processes() {
+        for (pid, process) in system.processes() {
             let process_id = pid.as_u32();
-            if process_id == std::process::id() || !visible_pids.contains(&process_id) {
-                continue;
-            }
-
-            let name = process.name().to_string_lossy().into_owned();
-            if name.trim().is_empty() {
+            if process_id == std::process::id() {
                 continue;
             }
             live_pids.insert(process_id);
 
-            let is_foreground = foreground_pid == Some(process_id);
-            let last_seen_foreground = self.last_foreground.entry(process_id).or_insert(now);
-            if is_foreground {
-                *last_seen_foreground = now;
+            let started_at = process.start_time();
+            let idle_entry = self.last_foreground.entry(process_id).or_insert((started_at, now));
+            if idle_entry.0 != started_at {
+                // A PID was recycled; never inherit the old process' idle timer or close request.
+                *idle_entry = (started_at, now);
+                self.close_requested.remove(&process_id);
             }
-            let idle_seconds = now.duration_since(*last_seen_foreground).as_secs();
-            let system_protected = is_protected_process(&name);
+
+            let is_foreground = foreground_pid == Some(process_id);
+            if is_foreground {
+                self.last_foreground.insert(process_id, (started_at, now));
+            }
+            let last_foreground = self
+                .last_foreground
+                .get(&process_id)
+                .map(|(_, instant)| *instant)
+                .unwrap_or(now);
+            let idle_seconds = now.duration_since(last_foreground).as_secs();
+
+            // Maintain idle timers for all live processes; only show and consider apps with windows.
+            if !visible_pids.contains(&process_id) {
+                continue;
+            }
+            let name = process.name().to_string_lossy().into_owned();
+            if name.trim().is_empty() {
+                continue;
+            }
+
+            let system_protected = is_protected_process(&name) || fullscreen_pids.contains(&process_id);
             let protected = system_protected || contains_name(&self.config.keep_processes, &name);
             let selected_for_close = !protected
                 && contains_name(&self.config.auto_close_processes, &name);
@@ -127,13 +148,13 @@ impl RamManager {
             });
         }
 
+        drop(system);
         self.last_foreground
             .retain(|process_id, _| live_pids.contains(process_id));
         self.close_requested
             .retain(|process_id| live_pids.contains(process_id));
         snapshots.sort_by_key(|snapshot| std::cmp::Reverse(snapshot.memory_mb));
         self.processes = snapshots;
-        self.last_refresh = now;
     }
 
     pub fn config(&self) -> &RamConfig {
@@ -141,12 +162,7 @@ impl RamManager {
     }
 
     pub fn set_config(&mut self, mut config: RamConfig) {
-        config.idle_minutes = config.idle_minutes.clamp(5, 240);
-        config.min_memory_mb = config.min_memory_mb.clamp(100, 8192);
-        config.memory_pressure_percent = config.memory_pressure_percent.clamp(60, 95);
-        normalize_names(&mut config.keep_processes);
-        normalize_names(&mut config.auto_close_processes);
-
+        config.validate_and_normalize();
         let keep = config.keep_processes.iter().cloned().collect::<HashSet<_>>();
         config.auto_close_processes.retain(|name| {
             !keep.contains(name) && !is_protected_process(name)
@@ -159,23 +175,24 @@ impl RamManager {
     }
 
     pub fn used_memory_mb(&self) -> u64 {
-        self.system.used_memory() / 1_048_576
+        self.system.borrow().used_memory() / 1_048_576
     }
 
     pub fn total_memory_mb(&self) -> u64 {
-        self.system.total_memory() / 1_048_576
+        self.system.borrow().total_memory() / 1_048_576
     }
 
     pub fn available_memory_mb(&self) -> u64 {
-        self.system.available_memory() / 1_048_576
+        self.system.borrow().available_memory() / 1_048_576
     }
 
     pub fn memory_fraction(&self) -> f32 {
-        let total = self.system.total_memory();
+        let system = self.system.borrow();
+        let total = system.total_memory();
         if total == 0 {
             return 0.0;
         }
-        (self.system.used_memory() as f32 / total as f32).clamp(0.0, 1.0)
+        (system.used_memory() as f32 / total as f32).clamp(0.0, 1.0)
     }
 
     pub fn last_action(&self) -> &str {
@@ -274,15 +291,9 @@ fn contains_name(names: &[String], name: &str) -> bool {
         .any(|entry| entry.eq_ignore_ascii_case(name.trim()))
 }
 
-fn normalize_names(names: &mut Vec<String>) {
-    let mut seen = HashSet::new();
-    names.retain_mut(|entry| {
-        *entry = entry.trim().to_ascii_lowercase();
-        !entry.is_empty() && seen.insert(entry.clone())
-    });
-}
-
 fn is_protected_process(name: &str) -> bool {
+    // Conservative allow-list: these applications commonly own audio, voice,
+    // streaming, browser or real-time network sessions and must not be auto-closed.
     matches!(
         name.trim().to_ascii_lowercase().as_str(),
         "system"
@@ -318,6 +329,41 @@ fn is_protected_process(name: &str) -> bool {
             | "mssense.exe"
             | "nissrv.exe"
             | "wudfhost.exe"
+            | "avastsvc.exe"
+            | "avastui.exe"
+            | "avgsvc.exe"
+            | "avgui.exe"
+            | "bdagent.exe"
+            | "bdservicehost.exe"
+            | "ekrn.exe"
+            | "egui.exe"
+            | "sophoshealth.exe"
+            | "sophosui.exe"
+            | "chrome.exe"
+            | "msedge.exe"
+            | "firefox.exe"
+            | "brave.exe"
+            | "opera.exe"
+            | "vivaldi.exe"
+            | "discord.exe"
+            | "teams.exe"
+            | "ms-teams.exe"
+            | "skype.exe"
+            | "zoom.exe"
+            | "slack.exe"
+            | "telegram.exe"
+            | "signal.exe"
+            | "whatsapp.exe"
+            | "steam.exe"
+            | "steamwebhelper.exe"
+            | "obs64.exe"
+            | "obs32.exe"
+            | "spotify.exe"
+            | "vlc.exe"
+            | "voicemeeter.exe"
+            | "reaper.exe"
+            | "audacity.exe"
+            | "gamebarpresencewriter.exe"
     )
 }
 
@@ -330,11 +376,12 @@ mod platform {
         path::Path,
     };
     use windows_sys::Win32::{
-        Foundation::{BOOL, HWND, LPARAM, CloseHandle},
+        Foundation::{BOOL, HWND, LPARAM, RECT, CloseHandle},
         System::Threading::{OpenProcess, QueryFullProcessImageNameW, TerminateProcess},
         UI::WindowsAndMessaging::{
-            EnumWindows, GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible,
-            PostMessageW, WM_CLOSE,
+            EnumWindows, GetForegroundWindow, GetSystemMetrics, GetWindowRect,
+            GetWindowThreadProcessId, IsWindowVisible, PostMessageW,
+            SM_CXSCREEN, SM_CYSCREEN, WM_CLOSE,
         },
     };
 
@@ -387,6 +434,57 @@ mod platform {
             EnumWindows(
                 Some(collect_visible_window),
                 &mut state as *mut WindowPidList as LPARAM,
+            )
+        };
+        state.pids
+    }
+
+    struct FullscreenPidList {
+        pids: HashSet<u32>,
+    }
+
+    unsafe extern "system" fn collect_fullscreen_window(hwnd: HWND, parameter: LPARAM) -> BOOL {
+        // SAFETY: EnumWindows calls this callback synchronously with a pointer to FullscreenPidList.
+        let state = unsafe { &mut *(parameter as *mut FullscreenPidList) };
+        if unsafe { IsWindowVisible(hwnd) } == 0 {
+            return 1;
+        }
+
+        let mut process_id = 0;
+        // SAFETY: hwnd is supplied by EnumWindows and process_id is a valid output pointer.
+        unsafe { GetWindowThreadProcessId(hwnd, &mut process_id) };
+        if process_id == 0 {
+            return 1;
+        }
+
+        let mut rect: RECT = unsafe { std::mem::zeroed() };
+        // SAFETY: rect is a valid output buffer and hwnd comes from EnumWindows.
+        let has_rect = unsafe { GetWindowRect(hwnd, &mut rect) } != 0;
+        let width = rect.right.saturating_sub(rect.left).unsigned_abs();
+        let height = rect.bottom.saturating_sub(rect.top).unsigned_abs();
+        let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) }.max(0) as u32;
+        let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) }.max(0) as u32;
+
+        if has_rect
+            && screen_width > 0
+            && screen_height > 0
+            && width >= screen_width.saturating_sub(2)
+            && height >= screen_height.saturating_sub(2)
+        {
+            state.pids.insert(process_id);
+        }
+        1
+    }
+
+    pub fn fullscreen_window_pids() -> HashSet<u32> {
+        let mut state = FullscreenPidList {
+            pids: HashSet::new(),
+        };
+        // SAFETY: state remains valid until EnumWindows completes its synchronous callbacks.
+        let _ = unsafe {
+            EnumWindows(
+                Some(collect_fullscreen_window),
+                &mut state as *mut FullscreenPidList as LPARAM,
             )
         };
         state.pids
@@ -492,6 +590,10 @@ mod platform {
         None
     }
 
+    pub fn fullscreen_window_pids() -> HashSet<u32> {
+        HashSet::new()
+    }
+
     pub fn request_close_windows(_: u32) -> Result<usize, String> {
         Err("Помощник ОЗУ доступен только в Windows".into())
     }
@@ -503,7 +605,7 @@ mod platform {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_protected_process, normalize_names};
+    use super::is_protected_process;
 
     #[test]
     fn core_windows_processes_are_protected() {
@@ -512,14 +614,4 @@ mod tests {
         assert!(!is_protected_process("notepad.exe"));
     }
 
-    #[test]
-    fn process_names_are_normalized_and_deduplicated() {
-        let mut names = vec![
-            " Notepad.exe ".to_string(),
-            "notepad.exe".to_string(),
-            String::new(),
-        ];
-        normalize_names(&mut names);
-        assert_eq!(names, vec!["notepad.exe"]);
-    }
 }
