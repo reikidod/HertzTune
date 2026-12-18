@@ -328,7 +328,7 @@ fn walk_temp(
 
         let file_type = match entry.file_type() {
             Ok(file_type) => file_type,
-            Err(_) => {
+            Err(error) => {
                 report.errors += 1;
                 report.skipped += 1;
                 tracing::debug!(path = %path.display(), error = %error, "cannot read Temp entry type");
@@ -351,7 +351,7 @@ fn walk_temp(
                 publish_progress(progress, report);
                 continue;
             }
-            Err(_) => {
+            Err(error) => {
                 report.errors += 1;
                 report.skipped += 1;
                 tracing::debug!(path = %path.display(), error = %error, "cannot canonicalize Temp entry");
