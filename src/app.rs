@@ -76,6 +76,13 @@ pub struct HertzTuneApp {
     hardware_pending: bool,
     hardware_sender: std::sync::mpsc::Sender<crate::hardware::HardwareSnapshot>,
     hardware_receiver: std::sync::mpsc::Receiver<crate::hardware::HardwareSnapshot>,
+    measurement_profile_index: usize,
+    measurement_label: String,
+    measurement_pending: bool,
+    measurement_sender: std::sync::mpsc::Sender<Result<crate::measurements::MeasurementSession, String>>,
+    measurement_receiver: std::sync::mpsc::Receiver<Result<crate::measurements::MeasurementSession, String>>,
+    measurement_sessions: Vec<crate::measurements::MeasurementSession>,
+    measurement_notice: String,
     logo: Option<egui::TextureHandle>,
 }
 
@@ -246,6 +253,11 @@ impl HertzTuneApp {
         let (startup_sender, startup_receiver) = std::sync::mpsc::channel();
         let (update_sender, update_receiver) = std::sync::mpsc::channel();
         let (hardware_sender, hardware_receiver) = std::sync::mpsc::channel();
+        let (measurement_sender, measurement_receiver) = std::sync::mpsc::channel();
+        let (measurement_sessions, measurement_load_error) = match crate::measurements::load_sessions() {
+            Ok(sessions) => (sessions, None),
+            Err(error) => (Vec::new(), Some(error.to_string())),
+        };
         let logo = image::load_from_memory_with_format(
             include_bytes!("../assets/hertztune.png"),
             image::ImageFormat::Png,
@@ -308,6 +320,13 @@ impl HertzTuneApp {
             hardware_pending: false,
             hardware_sender,
             hardware_receiver,
+            measurement_profile_index: 0,
+            measurement_label: if measurement_sessions.is_empty() { "До изменения".into() } else { "После изменения".into() },
+            measurement_pending: false,
+            measurement_sender,
+            measurement_receiver,
+            measurement_sessions,
+            measurement_notice: measurement_load_error.unwrap_or_default(),
             logo,
         };
         app.monitor.refresh_now();
@@ -1022,6 +1041,155 @@ impl HertzTuneApp {
         }
     }
 
+    fn start_measurement(&mut self) {
+        if self.measurement_pending {
+            return;
+        }
+        let profile_index = self.measurement_profile_index.min(crate::measurements::PROFILES.len() - 1);
+        let profile = crate::measurements::PROFILES[profile_index];
+        let label = if self.measurement_label.trim().is_empty() {
+            "Измерение".to_string()
+        } else {
+            self.measurement_label.trim().to_string()
+        };
+        let sender = self.measurement_sender.clone();
+        match std::thread::Builder::new()
+            .name("hertztune-measurement".into())
+            .spawn(move || {
+                let result = crate::measurements::capture(profile, label)
+                    .map_err(|error| error.to_string())
+                    .and_then(|session| {
+                        crate::measurements::save_session(&session)
+                            .map(|()| session)
+                            .map_err(|error| error.to_string())
+                    });
+                let _ = sender.send(result);
+            })
+        {
+            Ok(_) => {
+                self.measurement_pending = true;
+                self.measurement_notice = format!(
+                    "Сбор метрик запущен: {}. Окно можно свернуть.",
+                    profile.name
+                );
+            }
+            Err(error) => {
+                self.measurement_notice = format!("Не удалось запустить измерение: {error}");
+            }
+        }
+    }
+
+    fn measurements_panel(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(14.0);
+        crate::visual::card_accent().show(ui, |ui| {
+            kicker(ui, "0.2 / REPEATABLE BENCHMARKS");
+            ui.add_space(5.0);
+            ui.label(
+                egui::RichText::new("Профили измерений")
+                    .size(crate::visual::t::TITLE)
+                    .strong()
+                    .color(crate::visual::Palette::TEXT),
+            );
+            ui.label(
+                egui::RichText::new("Собирает CPU и RAM с интервалом 1 секунда. Запускайте одинаковый профиль до и после изменения, по возможности в одинаковых условиях.")
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+            );
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Метка:");
+                ui.add_enabled(
+                    !self.measurement_pending,
+                    egui::TextEdit::singleline(&mut self.measurement_label)
+                        .desired_width(180.0)
+                        .hint_text("До изменения / После изменения"),
+                );
+                egui::ComboBox::from_id_salt("hertztune_measurement_profile")
+                    .selected_text(crate::measurements::PROFILES[self.measurement_profile_index].name)
+                    .show_ui(ui, |ui| {
+                        for (index, profile) in crate::measurements::PROFILES.iter().enumerate() {
+                            ui.selectable_value(
+                                &mut self.measurement_profile_index,
+                                index,
+                                profile.name,
+                            );
+                        }
+                    });
+                if crate::visual::button_primary(
+                    ui,
+                    if self.measurement_pending { "ИДЁТ СБОР…" } else { "НАЧАТЬ ИЗМЕРЕНИЕ" },
+                )
+                .clicked()
+                    && !self.measurement_pending
+                {
+                    self.start_measurement();
+                }
+            });
+            if !self.measurement_notice.is_empty() {
+                ui.label(
+                    egui::RichText::new(&self.measurement_notice)
+                        .size(crate::visual::t::CAPTION)
+                        .color(crate::visual::Palette::MUTED),
+                );
+            }
+            if self.measurement_pending {
+                ui.add(egui::ProgressBar::new(0.5).animate(true).text("Сбор показателей в фоновом потоке"));
+            }
+            ui.add_space(10.0);
+            if self.measurement_sessions.is_empty() {
+                ui.label("Сохранённых измерений пока нет.");
+            } else {
+                let sessions = self.measurement_sessions.iter().rev().take(5).cloned().collect::<Vec<_>>();
+                for session in &sessions {
+                    ui.separator();
+                    ui.horizontal_wrapped(|ui| {
+                        ui.vertical(|ui| {
+                            ui.label(
+                                egui::RichText::new(&session.label)
+                                    .strong()
+                                    .color(crate::visual::Palette::TEXT),
+                            );
+                            ui.label(
+                                egui::RichText::new(format!(
+                                    "{} · {} · {} образцов",
+                                    session.profile_name,
+                                    session.started_at,
+                                    session.samples.len()
+                                ))
+                                .size(crate::visual::t::KICKER)
+                                .color(crate::visual::Palette::MUTED),
+                            );
+                        });
+                        ui.label(format!(
+                            "CPU {:.1}% avg / {:.1}% peak",
+                            session.average_cpu_percent,
+                            session.peak_cpu_percent
+                        ));
+                        ui.label(format!(
+                            "RAM {:.1}% avg / {:.1}% peak",
+                            session.average_memory_percent,
+                            session.peak_memory_percent
+                        ));
+                    });
+                }
+                if self.measurement_sessions.len() >= 2 {
+                    let before = &self.measurement_sessions[self.measurement_sessions.len() - 2];
+                    let after = &self.measurement_sessions[self.measurement_sessions.len() - 1];
+                    ui.separator();
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "Последние два замера: CPU {:+.1} п.п. · RAM {:+.1} п.п. (после минус до)",
+                            after.average_cpu_percent - before.average_cpu_percent,
+                            after.average_memory_percent - before.average_memory_percent
+                        ))
+                        .strong()
+                        .color(crate::visual::Palette::CYAN),
+                    );
+                }
+            }
+        });
+    }
+
     fn hardware_page(&mut self, ui: &mut egui::Ui) {
         let snapshot = self.hardware_snapshot.clone();
         let pending = self.hardware_pending;
@@ -1179,6 +1347,8 @@ impl HertzTuneApp {
                 }
             });
         });
+
+        self.measurements_panel(ui);
 
         ui.add_space(8.0);
         ui.label(
@@ -1848,6 +2018,28 @@ impl eframe::App for HertzTuneApp {
         if !minimized && self.monitor.refresh_if_due() {
             // One clock refreshes CPU, RAM and process snapshots from the same System instance.
             self.ram.refresh_now();
+        }
+
+        match self.measurement_receiver.try_recv() {
+            Ok(Ok(session)) => {
+                self.measurement_pending = false;
+                self.measurement_notice = format!("Измерение «{}» сохранено.", session.label);
+                self.measurement_sessions.push(session);
+                if self.measurement_sessions.len() > 100 {
+                    let excess = self.measurement_sessions.len() - 100;
+                    self.measurement_sessions.drain(0..excess);
+                }
+                self.measurement_label = "После изменения".into();
+            }
+            Ok(Err(error)) => {
+                self.measurement_pending = false;
+                self.measurement_notice = format!("Ошибка измерения: {error}");
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.measurement_pending = false;
+                self.measurement_notice = "Поток измерений завершился неожиданно.".into();
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
 
         match self.hardware_receiver.try_recv() {
