@@ -9,6 +9,7 @@ mod memory;
 mod maintenance;
 mod model;
 mod monitor;
+mod measurements;
 mod persistence;
 mod ram;
 mod registry;
