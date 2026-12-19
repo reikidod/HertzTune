@@ -103,7 +103,7 @@ HertzTune — настольная утилита для управления о
 - [ ] Подпись установщика и подтверждение происхождения сборок
 - [ ] Полная документация и аудит безопасности
 
-Подробности: [docs/ROADMAP.md](docs/ROADMAP.md).
+Подробности: [docs/ROADMAP.md](docs/ROADMAP.md). Руководство по профилям и ETW: [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md).
 
 ## Загрузка
 
