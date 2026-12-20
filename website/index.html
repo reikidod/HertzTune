@@ -167,7 +167,7 @@
         <h2>Собери свою<br><span>конфигурацию Windows.</span></h2>
         <p>Выбирай отдельные параметры, изучай риски и экспортируй проверяемые файлы реестра и PowerShell. Никаких скрытых применений.</p>
       </div>
-      <p class="tb-intro">Конструктор работает локально в браузере. Настройки не отправляются на сервер, а выбранный профиль сохраняется в хранилище этого браузера.</p>
+      <p class="tb-intro">Выбирай настройки и скачивай один PowerShell-файл с окном управления. В нём есть 15-секундный тест с автоматическим возвратом, постоянное применение и откат. Профили хранятся локально в браузере.</p>
       <div class="tb-workspace">
         <aside class="tb-sidebar">
           <div class="tb-side-title">КАТЕГОРИИ НАСТРОЕК</div>
@@ -177,6 +177,8 @@
             <button class="tb-category" type="button" data-tb-category="visual">Интерфейс <span>02</span></button>
             <button class="tb-category" type="button" data-tb-category="input">Устройства ввода <span>03</span></button>
             <button class="tb-category" type="button" data-tb-category="gaming">Игры <span>04</span></button>
+<button class="tb-category" type="button" data-tb-category="taskbar">Панель задач <span>05</span></button>
+<button class="tb-category" type="button" data-tb-category="privacy">Конфиденциальность <span>06</span></button>
           </div>
           <div class="tb-safety-note"><strong>LAB RULE</strong><span>Сначала сохраняй исходное состояние, затем меняй один параметр и измеряй результат. Не отключай защитные компоненты ради непроверенного прироста.</span></div>
         </aside>
@@ -193,7 +195,7 @@
           <div class="tb-export-panel">
             <div class="tb-export-top"><div><div class="tb-panel-kicker">PROFILE BUILDER</div><div class="tb-selected-label" id="tb-selected-label">Пока ничего не выбрано</div></div><div class="tb-selected-count" id="tb-selected-count">0</div></div>
             <div class="tb-export-actions">
-              <button class="tb-button primary" id="tb-export" type="button" disabled>Сгенерировать файлы <span>↓</span></button>
+              <button class="tb-button primary" id="tb-download" type="button" disabled>Скачать PowerShell-приложение <span>↓</span></button>
               <button class="tb-button" id="tb-save-profile" type="button" disabled>Сохранить профиль</button>
               <button class="tb-button" id="tb-export-profile" type="button">Экспорт JSON</button>
               <label class="tb-button" for="tb-import-profile">Импорт JSON</label><input class="tb-profile-import" id="tb-import-profile" type="file" accept=".json,application/json">
@@ -202,7 +204,7 @@
               <input class="tb-profile-name" id="tb-profile-name" type="text" maxlength="60" value="Мой профиль" aria-label="Название профиля">
               <select class="tb-profile-select" id="tb-profile-select" aria-label="Сохранённые профили"><option value="">Выбрать сохранённый профиль</option></select>
             </div>
-            <div class="tb-profile-status" id="tb-profile-status" role="status">Профили хранятся только в текущем браузере.</div>
+            <div class="tb-profile-status" id="tb-profile-status" role="status">Скрипт меняет только выбранные параметры текущего пользователя; права администратора не нужны.</div>
           </div>
         </div>
       </div>
