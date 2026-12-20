@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101722">
+  <meta name="description" content="Практический гайд HertzTune по оптимизации Windows и игрового ПК: безопасная настройка, драйверы, игры, измерение FPS и откат изменений.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://reikidod.github.io/HertzTune/guide/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HertzTune">
+  <meta property="og:title" content="Гайд по оптимизации Windows — HertzTune">
+  <meta property="og:description" content="Пошаговая настройка Windows и игрового ПК без сомнительных твиков и обещаний +FPS.">
+  <meta property="og:url" content="https://reikidod.github.io/HertzTune/guide/">
+  <meta property="og:image" content="https://raw.githubusercontent.com/reikidod/HertzTune/main/website/assets/hertztune.png">
+  <title>Гайд по оптимизации Windows — HertzTune</title>
+  <link rel="icon" type="image/png" href="../assets/hertztune.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <header class="guide-header">
+    <div class="header-inner">
+      <a class="brand" href="../" aria-label="HertzTune — главная">
+        <img src="../assets/hertztune.png" alt="">
+        <span class="brand-name">Hertz<span>Tune</span><small>WINDOWS PERFORMANCE TOOLKIT</small></span>
+      </a>
+      <nav class="navigation" aria-label="Навигация по гайду">
+        <a href="#start">С чего начать</a>
+        <a href="#windows">Windows</a>
+        <a href="#gaming">Игры и GPU</a>
+        <a href="#measure">Тестирование</a>
+      </nav>
+      <a class="header-cta" href="../">На главную <span>↗</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="guide-hero" id="start">
+      <div class="hero-grid"></div><div class="hero-glow"></div>
+      <div class="hero-inner">
+        <div class="eyebrow"><span></span> HERTZTUNE KNOWLEDGE BASE · WINDOWS 10 / 11</div>
+        <h1>ОПТИМИЗИРУЙ.<br><em>НЕ ЛОМАЙ.</em></h1>
+        <p class="hero-lead">Практический гайд по настройке Windows и игрового ПК. Сначала измеряем исходное состояние, затем меняем только то, что действительно нужно, и проверяем результат.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#checklist">Начать настройку <span>↓</span></a>
+          <a class="button secondary" href="#principles">Принципы оптимизации</a>
+        </div>
+        <div class="hero-facts"><span>01 / БЕЗОПАСНОСТЬ</span><span>02 / ИЗМЕРЕНИЯ</span><span>03 / ОТКАТ</span></div>
+      </div>
+      <div class="hero-side-note"><b>PERFORMANCE IS A RESULT</b><span>Не количество твиков определяет скорость системы.</span></div>
+    </section>
+
+    <section class="intro-band" id="principles">
+      <div class="intro-inner">
+        <div><span class="kicker">THE METHOD</span><h2>Одна переменная.<br><strong>Один проверяемый результат.</strong></h2></div>
+        <p>Универсального набора настроек для каждого ПК не существует. Результат зависит от процессора, видеокарты, памяти, охлаждения, версии Windows и конкретной игры. Поэтому этот гайд не обещает фиксированный прирост FPS — он помогает найти и устранить реальные ограничения.</p>
+      </div>
+    </section>
+
+    <section class="content-section checklist-section" id="checklist">
+      <div class="section-top"><div><span class="kicker">00 / YOUR PLAN</span><h2>Чек-лист настройки</h2><p>Отмечай выполненные пункты. Прогресс сохранится в этом браузере.</p></div><div class="progress-box"><strong id="progress-value">0%</strong><span>ГОТОВО</span><div class="progress-track"><i id="progress-bar"></i></div></div></div>
+      <div class="check-groups">
+        <article class="check-group"><div class="group-head"><span>01</span><div><h3>Подготовка</h3><p>Зафиксируй исходное состояние</p></div></div>
+          <label class="check-item"><input type="checkbox" data-check="baseline"><span><b>Запиши исходные показатели</b><small>FPS, 1% low, температуры, частоты и загрузку компонентов.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="restore"><span><b>Подготовь способ восстановления</b><small>Создай точку восстановления и сохрани важные данные.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="version"><span><b>Проверь версию Windows и драйверов</b><small>Запиши версии, чтобы можно было сравнить и откатить обновление.</small></span></label>
+        </article>
+        <article class="check-group"><div class="group-head"><span>02</span><div><h3>Система</h3><p>Убери реальные помехи</p></div></div>
+          <label class="check-item"><input type="checkbox" data-check="startup"><span><b>Проверь автозагрузку</b><small>Отключай только приложения, назначение которых понимаешь.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="storage"><span><b>Освободи место на системном диске</b><small>Используй параметры хранилища Windows; не удаляй неизвестные системные файлы.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="updates"><span><b>Заверши обновления и перезагрузи ПК</b><small>Не тестируй производительность во время установки обновлений.</small></span></label>
+        </article>
+        <article class="check-group"><div class="group-head"><span>03</span><div><h3>Игры и драйверы</h3><p>Настрой под конкретную игру</p></div></div>
+          <label class="check-item"><input type="checkbox" data-check="gpu"><span><b>Проверь драйвер видеокарты</b><small>Используй официальный драйвер и фиксируй версию перед обновлением.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="game-mode"><span><b>Проверь игровой режим Windows</b><small>Сравни поведение игры с включённым и выключенным режимом.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="overlays"><span><b>Проверь оверлеи и фоновые захваты</b><small>Отключай по одному только те функции, которыми не пользуешься.</small></span></label>
+        </article>
+        <article class="check-group"><div class="group-head"><span>04</span><div><h3>Проверка</h3><p>Подтверди эффект измерениями</p></div></div>
+          <label class="check-item"><input type="checkbox" data-check="repeat"><span><b>Повтори одинаковый тест</b><small>Та же игра, сцена, разрешение, настройки и длительность.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="stability"><span><b>Проверь стабильность и температуры</b><small>Следи за троттлингом, ошибками, фризами и нестабильностью.</small></span></label>
+          <label class="check-item"><input type="checkbox" data-check="log"><span><b>Запиши результат и сохрани профиль</b><small>Оставляй изменение только если оно полезно и воспроизводимо.</small></span></label>
+        </article>
+      </div>
+      <button class="reset-progress" id="reset-progress" type="button">Сбросить отметки</button>
+    </section>
+
+    <section class="content-section" id="windows">
+      <div class="section-top"><div><span class="kicker">01 / WINDOWS</span><h2>Настройка Windows</h2><p>Начинай с обычных системных параметров, а не с агрессивных debloat-скриптов.</p></div></div>
+      <div class="guide-cards">
+        <article class="guide-card"><span class="card-index">01.1</span><h3>Автозагрузка и фоновые приложения</h3><p>Открой Диспетчер задач → Автозагрузка и оцени влияние приложений. Отключай мессенджеры, лаунчеры и апдейтеры только если они не нужны постоянно. Не отключай компоненты драйверов, безопасности и устройств наугад.</p><div class="card-meta"><span class="tag safe">НИЗКИЙ РИСК</span><span>Эффект зависит от фоновой нагрузки</span></div></article>
+        <article class="guide-card"><span class="card-index">01.2</span><h3>Питание и производительность</h3><p>Используй подходящий план питания Windows или план производителя. Режим максимальной производительности не гарантирует больше FPS и может повысить энергопотребление и температуру. Проверь частоты и температуру под нагрузкой.</p><div class="card-meta"><span class="tag caution">ПРОВЕРЯЙ ТЕМПЕРАТУРЫ</span><span>Особенно на ноутбуках</span></div></article>
+        <article class="guide-card"><span class="card-index">01.3</span><h3>Визуальные эффекты</h3><p>Отключение анимаций и прозрачности может сделать интерфейс отзывчивее, но обычно не ускоряет игру на современном ПК. Меняй эти параметры ради удобства, а не ради обещанного прироста FPS.</p><div class="card-meta"><span class="tag safe">НИЗКИЙ РИСК</span><span>В основном влияет на интерфейс</span></div></article>
+        <article class="guide-card"><span class="card-index">01.4</span><h3>Службы и компоненты Windows</h3><p>Не отключай службы пакетно по спискам из интернета. Это может сломать обновления, поиск, звук, сеть, Xbox-функции и установку устройств. Меняй конкретную службу только при понятной причине и с сохранением исходного типа запуска.</p><div class="card-meta"><span class="tag danger">ВЫСОКИЙ РИСК</span><span>Не использовать массовые отключения</span></div></article>
+        <article class="guide-card"><span class="card-index">01.5</span><h3>Безопасность и виртуализация</h3><p>Не отключай Defender, брандмауэр, Secure Boot, VBS или изоляцию ядра ради универсального «FPS boost». Эти функции защищают систему; решение об изменении требует понимания компромиссов и проверки совместимости конкретного ПО.</p><div class="card-meta"><span class="tag danger">ЗАЩИТНЫЕ ФУНКЦИИ</span><span>Оставь включёнными по умолчанию</span></div></article>
+        <article class="guide-card"><span class="card-index">01.6</span><h3>Очистка диска</h3><p>Используй встроенные рекомендации по очистке и удаляй только известные временные файлы. Не применяй «чистильщики реестра» и не удаляй Prefetch, WinSxS или неизвестные каталоги вручную.</p><div class="card-meta"><span class="tag safe">НИЗКИЙ РИСК</span><span>Свободное место ≠ автоматический прирост FPS</span></div></article>
+      </div>
+    </section>
+
+    <section class="dark-section" id="gaming">
+      <div class="content-section">
+        <div class="section-top"><div><span class="kicker">02 / GAMING & GPU</span><h2>Игровая производительность</h2><p>Сначала выясни, что ограничивает игру: CPU, GPU, память, накопитель, температура или сеть.</p></div></div>
+        <div class="gaming-layout">
+          <div class="gaming-main">
+            <article class="gaming-card"><span class="card-index">02.1 / GPU DRIVER</span><h3>Драйвер видеокарты</h3><p>Скачивай драйвер с официального сайта производителя. Если после обновления появились фризы или проблемы, сравни с предыдущей стабильной версией. Не обновляй драйвер перед важным турниром или тестом без необходимости.</p></article>
+            <article class="gaming-card"><span class="card-index">02.2 / NVIDIA CONTROL PANEL</span><h3>Профиль конкретной игры</h3><p>Настраивай параметры отдельно для игры, а не глобально. Режим управления питанием, вертикальная синхронизация, лимит кадров и низкая задержка зависят от игры, монитора и выбранного способа синхронизации.</p></article>
+            <article class="gaming-card"><span class="card-index">02.3 / IN-GAME SETTINGS</span><h3>Графика и задержка</h3><p>Снижение тяжёлых эффектов может помочь при ограничении GPU. Если упираешься в CPU, снижение разрешения может почти не изменить FPS. Сравнивай настройки по одной и следи за 1% low, а не только за средним FPS.</p></article>
+          </div>
+          <aside class="tip-panel"><span class="tip-label">QUICK DIAGNOSTIC</span><h3>На что смотреть во время игры?</h3><ul><li><b>GPU 95–99%</b><span>Вероятно, упор в видеокарту. Проверь разрешение и графические настройки.</span></li><li><b>GPU загружена слабо</b><span>Проверь CPU, лимит FPS, движок игры и фоновые процессы.</span></li><li><b>Частоты падают</b><span>Проверь температуру, лимиты мощности и охлаждение.</span></li><li><b>Фризы при нормальном FPS</b><span>Смотри frametime, память, диск, фоновые задачи и ошибки драйверов.</span></li></ul><p class="tip-foot">Это ориентиры, а не диагноз: один показатель не доказывает причину проблемы.</p></aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="measure">
+      <div class="section-top"><div><span class="kicker">03 / BENCHMARK</span><h2>Как правильно измерять результат</h2><p>Без повторяемого теста невозможно понять, помогла настройка или разница вызвана случайными условиями.</p></div></div>
+      <div class="measure-steps">
+        <article><span>01</span><h3>Выбери сценарий</h3><p>Одна игра, одна карта или сцена, одинаковое разрешение и графика.</p></article>
+        <article><span>02</span><h3>Сделай несколько прогонов</h3><p>Прогрей игру и повтори измерение несколько раз. Не сравнивай разные матчи или случайные сцены.</p></article>
+        <article><span>03</span><h3>Сравни метрики</h3><p>Смотри средний FPS, 1% low и график frametime вместе с температурами и частотами.</p></article>
+        <article><span>04</span><h3>Вернись назад при проблемах</h3><p>Если появились ошибки, микрофризы или нестабильность — откати последнее изменение.</p></article>
+      </div>
+      <div class="metrics-panel"><div><span>AVERAGE FPS</span><strong>Средний FPS</strong><p>Показывает общую частоту кадров, но может скрывать резкие просадки.</p></div><div><span>1% LOW</span><strong>Плавность</strong><p>Помогает оценить тяжёлые просадки и субъективную плавность игры.</p></div><div><span>FRAME TIME</span><strong>Ровность кадров</strong><p>Резкие пики frametime часто заметнее, чем небольшая разница среднего FPS.</p></div></div>
+    </section>
+
+    <section class="content-section avoid-section">
+      <div class="section-top"><div><span class="kicker">04 / MYTHS & RISKS</span><h2>Что не стоит делать</h2><p>Сомнительный твик может ухудшить стабильность, безопасность или задержку.</p></div></div>
+      <div class="avoid-list">
+        <div><span>×</span><p><b>Не применяй сотни твиков одним скриптом.</b><small>Невозможно понять, какое изменение вызвало проблему или дало эффект.</small></p></div>
+        <div><span>×</span><p><b>Не отключай защиту Windows ради FPS.</b><small>Потенциальная выгода не оправдывает снижение безопасности.</small></p></div>
+        <div><span>×</span><p><b>Не меняй HPET, таймеры и BCD без конкретной диагностики.</b><small>Универсальные команды из «FPS boost» роликов не подходят всем конфигурациям.</small></p></div>
+        <div><span>×</span><p><b>Не считай любой высокий процент загрузки проблемой.</b><small>Полная загрузка GPU в игре часто означает, что видеокарта работает по назначению.</small></p></div>
+        <div><span>×</span><p><b>Не используй случайные DLL, debloat-паки и реестровые файлы.</b><small>Проверяй источник, назначение и способ отката каждого изменения.</small></p></div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div><span class="kicker">HERTZTUNE TOOLKIT</span><h2>Настраивай осознанно.<br><em>Контролируй каждый шаг.</em></h2><p>Используй HertzTune для просмотра поддерживаемых настроек Windows, резервного копирования и отката изменений.</p></div>
+      <div class="cta-actions"><a class="button primary" href="https://github.com/reikidod/HertzTune/releases/latest">Скачать HertzTune <span>↓</span></a><a class="button secondary" href="../">О проекте <span>↗</span></a></div>
+    </section>
+  </main>
+
+  <footer class="guide-footer"><a class="brand" href="../"><img src="../assets/hertztune.png" alt=""><span class="brand-name">Hertz<span>Tune</span><small>WINDOWS PERFORMANCE TOOLKIT</small></span></a><span>Гайд — справочный материал. Изменения выполняются на ваш риск; перед настройкой создайте резервную копию.</span><a href="#start">НАВЕРХ ↑</a></footer>
+</body>
+</html>
