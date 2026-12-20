@@ -21,6 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script defer src="script.js"></script>
+  <script defer src="tweak-builder.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -34,6 +35,7 @@
       </button>
       <nav class="navigation" id="primary-nav" aria-label="Основная навигация">
         <a href="#features">Возможности</a>
+        <a href="#tweak-builder">Tweak Builder</a>
         <a href="#workflow">Принцип работы</a>
         <a href="#roadmap">Roadmap</a>
         <a href="#faq">FAQ</a>
@@ -156,6 +158,54 @@
         <article class="feature-card"><div class="feature-top"><span class="feature-icon">◷</span><span class="feature-index">06</span></div><h3>Operation History</h3><p>Журнал показывает историю применения и отката твиков, очистки, изменения автозагрузки и других системных действий.</p><span class="feature-state"><i></i> IMPLEMENTED</span></article>
       </div>
       <p class="feature-footnote">Планируются: мониторинг датчиков, повторяемые тесты производительности, просмотр запланированных задач и управление службами с резервированием исходных параметров.</p>
+    </section>
+
+
+    <section class="section tweak-builder-section" id="tweak-builder">
+      <div class="section-kicker">03 / WINDOWS 11 25H2 CONFIGURATOR</div>
+      <div class="section-heading">
+        <h2>Собери свою<br><span>конфигурацию Windows.</span></h2>
+        <p>Выбирай отдельные параметры, изучай риски и экспортируй проверяемые файлы реестра и PowerShell. Никаких скрытых применений.</p>
+      </div>
+      <p class="tb-intro">Конструктор работает локально в браузере. Настройки не отправляются на сервер, а выбранный профиль сохраняется в хранилище этого браузера.</p>
+      <div class="tb-workspace">
+        <aside class="tb-sidebar">
+          <div class="tb-side-title">КАТЕГОРИИ НАСТРОЕК</div>
+          <div class="tb-category-list">
+            <button class="tb-category active" type="button" data-tb-category="all">Все настройки <span>ALL</span></button>
+            <button class="tb-category" type="button" data-tb-category="explorer">Проводник <span>01</span></button>
+            <button class="tb-category" type="button" data-tb-category="visual">Интерфейс <span>02</span></button>
+            <button class="tb-category" type="button" data-tb-category="input">Устройства ввода <span>03</span></button>
+            <button class="tb-category" type="button" data-tb-category="gaming">Игры <span>04</span></button>
+          </div>
+          <div class="tb-safety-note"><strong>LAB RULE</strong><span>Сначала сохраняй исходное состояние, затем меняй один параметр и измеряй результат. Не отключай защитные компоненты ради непроверенного прироста.</span></div>
+        </aside>
+        <div>
+          <div class="tb-main-panel">
+            <div class="tb-toolbar">
+              <input class="tb-search" id="tb-search" type="search" placeholder="Поиск по названию или описанию..." aria-label="Поиск настроек">
+              <select class="tb-select" id="tb-risk" aria-label="Фильтр по уровню риска">
+                <option value="all">Любой уровень риска</option><option value="safe">Безопасные</option><option value="conditional">Условные</option><option value="experimental">Экспериментальные</option>
+              </select>
+            </div>
+            <div class="tb-card-grid" id="tb-list" aria-live="polite"></div>
+          </div>
+          <div class="tb-export-panel">
+            <div class="tb-export-top"><div><div class="tb-panel-kicker">PROFILE BUILDER</div><div class="tb-selected-label" id="tb-selected-label">Пока ничего не выбрано</div></div><div class="tb-selected-count" id="tb-selected-count">0</div></div>
+            <div class="tb-export-actions">
+              <button class="tb-button primary" id="tb-export" type="button" disabled>Сгенерировать файлы <span>↓</span></button>
+              <button class="tb-button" id="tb-save-profile" type="button" disabled>Сохранить профиль</button>
+              <button class="tb-button" id="tb-export-profile" type="button">Экспорт JSON</button>
+              <label class="tb-button" for="tb-import-profile">Импорт JSON</label><input class="tb-profile-import" id="tb-import-profile" type="file" accept=".json,application/json">
+            </div>
+            <div class="tb-profile-row">
+              <input class="tb-profile-name" id="tb-profile-name" type="text" maxlength="60" value="Мой профиль" aria-label="Название профиля">
+              <select class="tb-profile-select" id="tb-profile-select" aria-label="Сохранённые профили"><option value="">Выбрать сохранённый профиль</option></select>
+            </div>
+            <div class="tb-profile-status" id="tb-profile-status" role="status">Профили хранятся только в текущем браузере.</div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="workflow-section" id="workflow">
