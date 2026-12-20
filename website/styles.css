@@ -579,3 +579,63 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Integrated Windows 11 25H2 Tweak Builder */
+.tweak-builder-section{padding-top:96px;padding-bottom:104px}
+.tb-intro{max-width:760px;margin:-12px 0 28px;color:var(--muted);font-size:13px;line-height:1.9}
+.tb-workspace{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+.tb-sidebar,.tb-main-panel,.tb-export-panel{border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,rgba(30,37,48,.94),rgba(17,23,32,.96))}
+.tb-sidebar{padding:14px;position:sticky;top:96px}
+.tb-side-title,.tb-panel-kicker{color:#7894b5;font:8px "DM Mono",monospace;letter-spacing:1.4px}
+.tb-category-list{display:grid;gap:5px;margin-top:12px}
+.tb-category{width:100%;min-height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 11px;border:1px solid transparent;border-radius:7px;background:transparent;color:#9eacbd;font:600 11px Manrope,sans-serif;text-align:left;cursor:pointer;transition:.18s}
+.tb-category:hover{background:rgba(255,255,255,.035);color:#fff}
+.tb-category.active{border-color:rgba(70,148,255,.24);background:rgba(8,123,255,.12);color:#e5f1ff}
+.tb-category span{color:#6f88a7;font:8px "DM Mono",monospace}
+.tb-main-panel{min-width:0;padding:17px}
+.tb-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;margin-bottom:14px}
+.tb-search,.tb-select,.tb-profile-name,.tb-profile-select{width:100%;min-width:0;min-height:42px;padding:0 12px;border:1px solid var(--line-strong);border-radius:7px;outline:none;background:#111a27;color:var(--text);font:11px Manrope,sans-serif}
+.tb-search:focus,.tb-select:focus,.tb-profile-name:focus,.tb-profile-select:focus{border-color:var(--blue-bright)}
+.tb-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tb-card{min-width:0;min-height:248px;display:flex;flex-direction:column;padding:15px;border:1px solid rgba(160,184,215,.13);border-radius:9px;background:linear-gradient(145deg,rgba(33,43,57,.76),rgba(22,29,39,.88));transition:border-color .18s,background .18s,transform .18s}
+.tb-card:hover{border-color:rgba(85,157,245,.34);transform:translateY(-1px)}
+.tb-card.is-selected{border-color:rgba(57,145,255,.65);background:linear-gradient(145deg,rgba(20,65,112,.36),rgba(22,29,39,.94))}
+.tb-card.is-disabled{opacity:.58}
+.tb-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tb-risk{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:4px;font:7px "DM Mono",monospace;letter-spacing:.5px}
+.risk-safe{color:#7fe0b0;background:rgba(65,196,132,.11)}
+.risk-conditional{color:#f0c77c;background:rgba(232,174,66,.11)}
+.risk-experimental{color:#ff9a9a;background:rgba(239,93,93,.11)}
+.tb-switch{position:relative;width:36px;height:20px;flex:0 0 36px;cursor:pointer}
+.tb-switch input{position:absolute;width:1px;height:1px;opacity:0}
+.tb-switch span{position:absolute;inset:0;border:1px solid #536176;border-radius:20px;background:#263345;transition:.2s}
+.tb-switch span:after{content:"";position:absolute;width:12px;height:12px;left:3px;top:3px;border-radius:50%;background:#9eacbd;transition:.2s}
+.tb-switch input:checked+span{border-color:#2388ff;background:#1264bd}
+.tb-switch input:checked+span:after{transform:translateX(16px);background:white}
+.tb-switch input:focus-visible+span{outline:2px solid #82baff;outline-offset:3px}
+.tb-card h3{margin:15px 0 7px;color:#edf4fd;font-size:13px;line-height:1.45}
+.tb-card>p{margin:0;color:#9aa9bc;font-size:10px;line-height:1.75}
+.tb-impact{display:grid;gap:4px;margin-top:auto;padding-top:13px}
+.tb-impact b{color:#6f8baa;font:7px "DM Mono",monospace;letter-spacing:1px}
+.tb-impact span{color:#b7c3d1;font-size:9px;line-height:1.6}
+.tb-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:9px;border-top:1px solid rgba(160,184,215,.1);color:#71859d;font:7px "DM Mono",monospace}
+.tb-empty{grid-column:1/-1;padding:35px 15px;border:1px dashed var(--line-strong);border-radius:8px;color:var(--muted);text-align:center;font-size:11px}
+.tb-export-panel{margin-top:15px;padding:17px}
+.tb-export-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tb-selected-label{color:#c5d4e5;font-size:10px}
+.tb-selected-count{color:#8fc1ff;font:700 20px "DM Mono",monospace}
+.tb-export-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+.tb-button{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 13px;border:1px solid var(--line-strong);border-radius:6px;background:rgba(255,255,255,.035);color:#dce8f7;font:700 9px Manrope,sans-serif;cursor:pointer;transition:.18s}
+.tb-button:hover:not(:disabled){border-color:rgba(80,159,255,.55);background:rgba(8,123,255,.1)}
+.tb-button.primary{border-color:#1875dc;background:linear-gradient(135deg,#087bff,#1264db);color:white}
+.tb-button:disabled{opacity:.4;cursor:not-allowed}
+.tb-profile-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(150px,1fr);gap:8px;margin-top:13px}
+.tb-profile-name,.tb-profile-select{min-height:38px;font-size:9px}
+.tb-profile-import{display:none}
+.tb-profile-status{min-height:16px;margin-top:8px;color:#7da9d8;font-size:9px}
+.tb-safety-note{display:flex;gap:12px;margin-top:15px;padding:13px;border:1px solid rgba(231,181,91,.2);border-radius:7px;background:rgba(231,181,91,.045);color:#c7b58f;font-size:9px;line-height:1.75}
+.tb-safety-note strong{flex:0 0 auto;color:#e5c27e;font:8px "DM Mono",monospace;letter-spacing:.7px}
+.tb-safety-note span{min-width:0}
+@media(max-width:980px){.tb-workspace{grid-template-columns:1fr}.tb-sidebar{position:static}.tb-category-list{grid-template-columns:repeat(3,minmax(0,1fr))}.tb-category{min-height:36px}}
+@media(max-width:650px){.tweak-builder-section{padding-top:70px;padding-bottom:75px}.tb-intro{font-size:11px}.tb-main-panel{padding:10px}.tb-toolbar{grid-template-columns:1fr}.tb-card-grid{grid-template-columns:1fr}.tb-card{min-height:220px}.tb-category-list{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-export-actions .tb-button{flex:1 1 100%}.tb-export-top{align-items:flex-start}.tb-safety-note{display:block}.tb-safety-note strong{display:block;margin-bottom:5px}}
