@@ -13,7 +13,7 @@
   --blue-bright: #4ca0ff;
   --cyan: #ffffff;
   --green: #63d6a1;
-  --max: 1180px;
+  --max: 1320px;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 92px; }
@@ -652,3 +652,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .tb-export-panel{padding:21px}.tb-button{min-height:43px;font-size:10px}
 @media(max-width:1100px){.tb-workspace{grid-template-columns:1fr}.tb-sidebar{position:static}.tb-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.tb-card-grid{grid-template-columns:1fr}.tweak-builder-section{padding-left:16px;padding-right:16px}}
+
+/* Site-wide readability and canvas scaling */
+body{font-size:15px}
+.navigation a{font-size:12px}
+.header-inner,.hero-inner,.section{width:min(1320px,calc(100% - 72px))}
+.section-heading > p{font-size:13px}
+@media(max-width:760px){.header-inner,.hero-inner,.section{width:calc(100% - 36px)}}
