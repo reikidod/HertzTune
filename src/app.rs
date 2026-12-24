@@ -36,6 +36,7 @@ struct StartupCompletion {
 pub struct HertzTuneApp {
     page: Page,
     page_transition_id: u64,
+    app_config: persistence::AppConfig,
     catalog: Vec<Tweak>,
     tweak_status: std::collections::HashMap<&'static str, (bool, bool)>,
     status_refreshed_at: std::time::Instant,
@@ -245,7 +246,8 @@ impl HertzTuneApp {
         if let Err(error) = model::validate_catalog(&catalog) {
             tracing::error!(error = %error, "built-in tweak catalog validation failed");
         }
-        let monitor = SystemMonitor::new();
+        let mut monitor = SystemMonitor::new();
+        monitor.set_refresh_interval(config.telemetry_interval_secs);
         let ram = RamManager::with_shared_system(ram_config, monitor.shared_system());
         let (status_sender, status_receiver) = std::sync::mpsc::channel();
         let (operation_sender, operation_receiver) = std::sync::mpsc::channel();
@@ -277,6 +279,7 @@ impl HertzTuneApp {
         let mut app = Self {
             page: Page::Home,
             page_transition_id: 0,
+            app_config: config.clone(),
             catalog,
             tweak_status: std::collections::HashMap::new(),
             status_refreshed_at: std::time::Instant::now(),
@@ -358,10 +361,12 @@ impl HertzTuneApp {
             ui.checkbox(&mut self.risk_checked, "Я понимаю риски и принимаю ответственность за изменения системы.");
             ui.add_space(8.0);
             if ui.add_enabled(self.risk_checked, egui::Button::new("Принять и продолжить")).clicked() {
-                let config = persistence::AppConfig { risk_acknowledged: true };
+                let mut config = self.app_config.clone();
+                config.risk_acknowledged = true;
                 match persistence::save_config(&config) {
                     Ok(()) => {
                         self.risk_acknowledged = true;
+                        self.app_config = config;
                         self.notice = "Согласие сохранено.".into();
                     }
                     Err(error) => {
@@ -1363,9 +1368,61 @@ impl HertzTuneApp {
             ui,
             "06 / APPLICATION",
             "Настройки приложения",
-            "Обновления, локальные параметры и информация о HertzTune.",
+            "Настройте мониторинг, плотность интерфейса и поведение анимаций.",
         );
         ui.add_space(18.0);
+
+        let original_config = self.app_config.clone();
+        let mut config = original_config.clone();
+        crate::visual::card_accent().show(ui, |ui| {
+            kicker(ui, "INTERFACE");
+            ui.add_space(8.0);
+            ui.checkbox(&mut config.compact_mode, "Компактный интерфейс");
+            ui.label(
+                egui::RichText::new("Уменьшает расстояния между элементами и освобождает место для содержимого.")
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+            );
+            ui.add_space(8.0);
+            ui.checkbox(&mut config.animations_enabled, "Анимации переходов");
+            ui.label(
+                egui::RichText::new("Отключение убирает анимированное появление страниц и уменьшает лишние перерисовки.")
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+            );
+        });
+        ui.add_space(10.0);
+        crate::visual::card().show(ui, |ui| {
+            kicker(ui, "SYSTEM MONITORING");
+            ui.add_space(8.0);
+            ui.label(format!("Интервал обновления CPU и RAM: {} сек.", config.telemetry_interval_secs));
+            ui.add(
+                egui::Slider::new(&mut config.telemetry_interval_secs, 1..=5)
+                    .step_by(1.0)
+                    .show_value(false),
+            );
+            ui.label(
+                egui::RichText::new("Меньший интервал обновляет показатели чаще; больший снижает частоту опроса системных счётчиков.")
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+            );
+        });
+
+        if config != original_config {
+            config.risk_acknowledged = self.risk_acknowledged;
+            match persistence::save_config(&config) {
+                Ok(()) => {
+                    self.monitor.set_refresh_interval(config.telemetry_interval_secs);
+                    self.app_config = config;
+                    self.notice = "Настройки приложения сохранены.".into();
+                }
+                Err(error) => {
+                    self.notice = format!("Не удалось сохранить настройки: {error}");
+                }
+            }
+        }
+
+        ui.add_space(10.0);
         crate::visual::card_accent().show(ui, |ui| {
             kicker(ui, "SOFTWARE UPDATE");
             ui.horizontal(|ui| {
@@ -1392,21 +1449,19 @@ impl HertzTuneApp {
                 self.risk_acknowledged = false;
                 self.risk_checked = false;
                 self.navigate(Page::Home);
-                if let Err(error) = persistence::save_config(&persistence::AppConfig {
-                    risk_acknowledged: false,
-                }) {
-                    self.notice = format!("Не удалось сохранить настройку: {error}");
+                let mut config = self.app_config.clone();
+                config.risk_acknowledged = false;
+                match persistence::save_config(&config) {
+                    Ok(()) => self.app_config = config,
+                    Err(error) => self.notice = format!("Не удалось сохранить настройку: {error}"),
                 }
             }
         });
-        ui.add_space((ui.available_height() - 420.0).max(24.0));
+        ui.add_space(10.0);
         crate::visual::card().show(ui, |ui| {
             kicker(ui, "ABOUT");
             ui.hyperlink_to("Исходный код", "https://github.com/reikidod/HertzTune");
-            ui.hyperlink_to(
-                "Все релизы",
-                "https://github.com/reikidod/HertzTune/releases",
-            );
+            ui.hyperlink_to("Все релизы", "https://github.com/reikidod/HertzTune/releases");
         });
     }
 
@@ -2014,6 +2069,19 @@ impl HertzTuneApp {
 impl eframe::App for HertzTuneApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         crate::visual::HertzRender::paint_canvas(ctx);
+        let mut style = (*ctx.style()).clone();
+        let (item_spacing, button_padding) = if self.app_config.compact_mode {
+            (egui::vec2(8.0, 6.0), egui::vec2(10.0, 7.0))
+        } else {
+            (egui::vec2(10.0, 9.0), egui::vec2(13.0, 9.0))
+        };
+        if style.spacing.item_spacing != item_spacing
+            || style.spacing.button_padding != button_padding
+        {
+            style.spacing.item_spacing = item_spacing;
+            style.spacing.button_padding = button_padding;
+            ctx.set_style(style);
+        }
         let minimized = ctx.input(|input| input.viewport().minimized.unwrap_or(false));
         if !minimized && self.monitor.refresh_if_due() {
             // One clock refreshes CPU, RAM and process snapshots from the same System instance.
@@ -2369,14 +2437,19 @@ impl eframe::App for HertzTuneApp {
                         });
                     });
                 });
-            let transition = ctx.animate_value_with_time(
-                egui::Id::new(("hertztune-page-transition", self.page_transition_id)),
-                1.0_f32,
-                0.22,
-            );
-            if transition < 0.999 {
-                ctx.request_repaint_after(std::time::Duration::from_millis(16));
-            }
+            let transition = if self.app_config.animations_enabled {
+                let value = ctx.animate_value_with_time(
+                    egui::Id::new(("hertztune-page-transition", self.page_transition_id)),
+                    1.0_f32,
+                    0.22,
+                );
+                if value < 0.999 {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(16));
+                }
+                value
+            } else {
+                1.0
+            };
             egui::CentralPanel::default()
                 .frame(
                     egui::Frame::new()

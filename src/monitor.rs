@@ -9,6 +9,7 @@ use sysinfo::System;
 pub struct SystemMonitor {
     system: SharedSystem,
     last_refresh: Instant,
+    refresh_interval: Duration,
     cpu_ready: bool,
     snapshot: SystemSnapshot,
     history: VecDeque<(f32, f32)>,
@@ -26,6 +27,7 @@ impl SystemMonitor {
         Self {
             system,
             last_refresh: Instant::now(),
+            refresh_interval: Duration::from_secs(1),
             cpu_ready: false,
             snapshot,
             history: VecDeque::with_capacity(60),
@@ -36,9 +38,14 @@ impl SystemMonitor {
         self.system.clone()
     }
 
-    /// Returns true only when the one-second telemetry snapshot was refreshed.
+    /// Configure the telemetry sampling interval.
+    pub fn set_refresh_interval(&mut self, seconds: u64) {
+        self.refresh_interval = Duration::from_secs(seconds.clamp(1, 5));
+    }
+
+    /// Returns true only when the configured telemetry snapshot was refreshed.
     pub fn refresh_if_due(&mut self) -> bool {
-        if self.last_refresh.elapsed() < Duration::from_secs(1) {
+        if self.last_refresh.elapsed() < self.refresh_interval {
             return false;
         }
         self.refresh_now();
@@ -112,5 +119,21 @@ impl SystemMonitor {
 impl Default for SystemMonitor {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Duration, SystemMonitor};
+
+    #[test]
+    fn refresh_interval_is_clamped_to_supported_range() {
+        let mut monitor = SystemMonitor::new();
+
+        monitor.set_refresh_interval(0);
+        assert_eq!(monitor.refresh_interval, Duration::from_secs(1));
+
+        monitor.set_refresh_interval(99);
+        assert_eq!(monitor.refresh_interval, Duration::from_secs(5));
     }
 }

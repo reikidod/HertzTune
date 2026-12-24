@@ -138,9 +138,24 @@ pub fn read_history() -> Result<Vec<HistoryEntry>, StoreError> {
     crate::journal::read_history()
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct AppConfig {
     pub risk_acknowledged: bool,
+    pub telemetry_interval_secs: u64,
+    pub compact_mode: bool,
+    pub animations_enabled: bool,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            risk_acknowledged: false,
+            telemetry_interval_secs: 1,
+            compact_mode: false,
+            animations_enabled: true,
+        }
+    }
 }
 
 pub fn load_config() -> Result<AppConfig, StoreError> {
@@ -276,6 +291,30 @@ pub(crate) fn atomic_replace(destination: &std::path::Path, source: &std::path::
 #[cfg(test)]
 mod tests {
     use super::RamConfig;
+
+    #[test]
+    fn app_config_migrates_legacy_json_with_defaults() {
+        let config: super::AppConfig = serde_json::from_str(r#"{"risk_acknowledged":true}"#)
+            .expect("legacy app config should remain readable");
+        assert!(config.risk_acknowledged);
+        assert_eq!(config.telemetry_interval_secs, 1);
+        assert!(!config.compact_mode);
+        assert!(config.animations_enabled);
+    }
+
+    #[test]
+    fn app_config_round_trips_new_preferences() {
+        let config = super::AppConfig {
+            risk_acknowledged: true,
+            telemetry_interval_secs: 3,
+            compact_mode: true,
+            animations_enabled: false,
+        };
+        let encoded = serde_json::to_string(&config).expect("config should serialize");
+        let decoded: super::AppConfig =
+            serde_json::from_str(&encoded).expect("config should deserialize");
+        assert_eq!(decoded, config);
+    }
 
     #[test]
     fn ram_config_ranges_and_process_lists_are_normalized() {
