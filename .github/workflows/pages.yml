@@ -29,7 +29,7 @@ jobs:
       - name: Validate website JavaScript
         run: |
           node --check website/script.js
-          node --check website/tweak-builder.js
+          node --check website/tweaks-data.js
           node --check website/guide/guide.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
