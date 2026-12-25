@@ -473,7 +473,7 @@ fn snapshot_value_label(snapshot: &RegistrySnapshot) -> Option<String> {
             u32::from_le_bytes(value.bytes.as_slice().try_into().ok()?).to_string(),
         ),
         REG_SZ => {
-            let (chunks, _) = value.bytes.as_slice().as_chunks::<2>();
+            let (chunks, _) = value.bytes.as_chunks::<2>();
             let words = chunks
                 .iter()
                 .map(|chunk| u16::from_le_bytes(*chunk))
