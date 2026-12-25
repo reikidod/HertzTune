@@ -246,6 +246,7 @@ impl HertzTuneApp {
         if let Err(error) = model::validate_catalog(&catalog) {
             tracing::error!(error = %error, "built-in tweak catalog validation failed");
         }
+        crate::visual::apply_accent(ctx, config.accent_index);
         let mut monitor = SystemMonitor::new();
         monitor.set_refresh_interval(config.telemetry_interval_secs);
         let ram = RamManager::with_shared_system(ram_config, monitor.shared_system());
@@ -1368,7 +1369,7 @@ impl HertzTuneApp {
             ui,
             "06 / APPLICATION",
             "Настройки приложения",
-            "Настройте мониторинг, плотность интерфейса и поведение анимаций.",
+            "Настройте цвет, плотность интерфейса, анимации и мониторинг.",
         );
         ui.add_space(18.0);
 
@@ -1385,6 +1386,39 @@ impl HertzTuneApp {
             );
             ui.add_space(8.0);
             ui.checkbox(&mut config.animations_enabled, "Анимации переходов");
+            ui.add_space(12.0);
+            ui.label(egui::RichText::new("Цвет акцента").strong().color(crate::visual::Palette::TEXT));
+            ui.horizontal_wrapped(|ui| {
+                for (index, label) in [
+                    (0_u8, "Синий"),
+                    (1_u8, "Бирюзовый"),
+                    (2_u8, "Фиолетовый"),
+                    (3_u8, "Янтарный"),
+                ] {
+                    let color = crate::visual::accent_color(index);
+                    let selected = config.accent_index == index;
+                    let response = ui.add(
+                        egui::Button::new(
+                            egui::RichText::new(format!("● {label}"))
+                                .color(if selected { color } else { crate::visual::Palette::TEXT }),
+                        )
+                        .fill(if selected { color.linear_multiply(0.18) } else { crate::visual::Palette::SURFACE_RAISED })
+                        .stroke(egui::Stroke::new(
+                            if selected { 2.0 } else { 1.0 },
+                            if selected { color } else { crate::visual::Palette::BORDER },
+                        ))
+                        .corner_radius(egui::CornerRadius::same(9)),
+                    );
+                    if response.clicked() {
+                        config.accent_index = index;
+                    }
+                }
+            });
+            ui.label(
+                egui::RichText::new("Цвет применяется к выделению, ссылкам, активным элементам и навигации.")
+                    .size(crate::visual::t::CAPTION)
+                    .color(crate::visual::Palette::MUTED),
+            );
             ui.label(
                 egui::RichText::new("Отключение убирает анимированное появление страниц и уменьшает лишние перерисовки.")
                     .size(crate::visual::t::CAPTION)
@@ -1413,6 +1447,7 @@ impl HertzTuneApp {
             match persistence::save_config(&config) {
                 Ok(()) => {
                     self.monitor.set_refresh_interval(config.telemetry_interval_secs);
+                    crate::visual::apply_accent(ui.ctx(), config.accent_index);
                     self.app_config = config;
                     self.notice = "Настройки приложения сохранены.".into();
                 }
@@ -2667,6 +2702,6 @@ fn kicker(ui: &mut egui::Ui, text: &str) {
     crate::visual::eyebrow(ui, text);
 }
 pub fn configure_theme(ctx: &egui::Context) {
-    ctx.set_visuals(crate::visual::theme());
+    crate::visual::apply_accent(ctx, 0);
     crate::visual::configure_text_styles(ctx);
 }
