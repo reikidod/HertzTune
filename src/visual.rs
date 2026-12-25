@@ -3,6 +3,28 @@ use eframe::egui;
 pub struct HertzRender;
 pub struct Palette;
 
+pub fn accent_color(index: u8) -> egui::Color32 {
+    match index {
+        1 => egui::Color32::from_rgb(67, 211, 199),
+        2 => egui::Color32::from_rgb(174, 133, 255),
+        3 => egui::Color32::from_rgb(255, 166, 92),
+        _ => egui::Color32::from_rgb(112, 177, 255),
+    }
+}
+
+pub fn apply_accent(ctx: &egui::Context, index: u8) {
+    let accent = accent_color(index);
+    ctx.data_mut(|data| data.insert_temp(egui::Id::new("hertztune-accent-color"), accent));
+    ctx.set_visuals(theme(accent));
+}
+
+fn accent(ui: &egui::Ui) -> egui::Color32 {
+    ui.ctx().data(|data| {
+        data.get_temp::<egui::Color32>(egui::Id::new("hertztune-accent-color"))
+            .unwrap_or(Palette::BLUE)
+    })
+}
+
 impl Palette {
     pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(15, 19, 27);
     pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(23, 29, 40);
@@ -43,7 +65,7 @@ impl HertzRender {
             ui.allocate_exact_size(egui::vec2(142.0, 42.0), egui::Sense::click());
         let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.14);
         let fill = if selected {
-            Palette::BLUE_SOFT
+            accent(ui).linear_multiply(0.22)
         } else if response.hovered() {
             mix_color(Palette::SURFACE, Palette::SURFACE_HOVER, hover)
         } else {
@@ -61,7 +83,7 @@ impl HertzRender {
             );
         }
 
-        let icon_color = if selected { Palette::BLUE_HOVER } else { Palette::MUTED };
+        let icon_color = if selected { accent(ui) } else { Palette::MUTED };
         draw_nav_icon(
             ui.painter(),
             rect.left_center() + egui::vec2(17.0, 0.0),
@@ -81,7 +103,7 @@ impl HertzRender {
                 egui::pos2(rect.center().x - 18.0, rect.bottom() - 3.0),
                 egui::vec2(36.0, 2.0),
             );
-            ui.painter().rect_filled(indicator, 1.0, Palette::BLUE);
+            ui.painter().rect_filled(indicator, 1.0, accent(ui));
         }
 
         let tooltip = match title {
@@ -108,7 +130,7 @@ impl HertzRender {
         } else {
             mix_color(Palette::SURFACE, Palette::SURFACE_HOVER, hover)
         };
-        let stroke = if selected { Palette::BLUE } else { Palette::BORDER };
+        let stroke = if selected { accent(ui) } else { Palette::BORDER };
         ui.painter().rect(
             rect,
             9.0,
@@ -121,7 +143,7 @@ impl HertzRender {
             egui::Align2::CENTER_CENTER,
             label,
             font,
-            if selected { Palette::BLUE_HOVER } else { Palette::TEXT },
+            if selected { accent(ui) } else { Palette::TEXT },
         );
         response.clicked()
     }
@@ -205,8 +227,8 @@ pub fn button_primary(ui: &mut egui::Ui, label: &str) -> egui::Response {
                 .strong()
                 .color(Palette::TEXT),
         )
-        .fill(Palette::BLUE)
-        .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT))
+        .fill(accent(ui))
+        .stroke(egui::Stroke::new(1.0_f32, accent(ui).linear_multiply(0.8)))
         .corner_radius(egui::CornerRadius::same(9)),
     )
 }
@@ -281,7 +303,7 @@ pub fn card_accent() -> egui::Frame {
 }
 
 pub fn eyebrow(ui: &mut egui::Ui, text: &str) {
-    ui.label(egui::RichText::new(text).size(t::KICKER).strong().color(Palette::BLUE));
+    ui.label(egui::RichText::new(text).size(t::KICKER).strong().color(accent(ui)));
 }
 
 fn mix_color(from: egui::Color32, to: egui::Color32, amount: f32) -> egui::Color32 {
@@ -382,7 +404,7 @@ fn draw_nav_icon(
     }
 }
 
-pub fn theme() -> egui::Visuals {
+pub fn theme(accent: egui::Color32) -> egui::Visuals {
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = Palette::CANVAS;
     visuals.window_fill = Palette::SURFACE;
@@ -398,11 +420,12 @@ pub fn theme() -> egui::Visuals {
     visuals.widgets.hovered.bg_fill = Palette::SURFACE_HOVER;
     visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(9);
     visuals.widgets.hovered.fg_stroke.color = Palette::TEXT;
-    visuals.widgets.hovered.bg_stroke.color = Palette::BORDER_STRONG;
-    visuals.widgets.active.bg_fill = Palette::BLUE_SOFT;
+    visuals.widgets.hovered.bg_stroke.color = accent.linear_multiply(0.75);
+    visuals.widgets.active.bg_fill = accent.linear_multiply(0.28);
     visuals.widgets.active.corner_radius = egui::CornerRadius::same(9);
+    visuals.widgets.active.bg_stroke.color = accent;
     visuals.widgets.active.fg_stroke.color = Palette::TEXT;
-    visuals.selection.bg_fill = Palette::BLUE;
+    visuals.selection.bg_fill = accent;
     visuals.selection.stroke.color = Palette::TEXT;
     visuals.window_stroke = egui::Stroke::new(1.0_f32, Palette::BORDER);
     visuals
