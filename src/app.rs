@@ -2335,7 +2335,65 @@ impl eframe::App for HertzTuneApp {
             std::time::Duration::from_secs(1)
         });
         if self.risk_acknowledged {
-            // Навигация перенесена в боковую панель в стиле FrameRAM.
+            let compact_layout = ctx.screen_rect().width() < 980.0;
+            egui::TopBottomPanel::top("hertztune_topbar")
+                .exact_height(62.0)
+                .frame(
+                    egui::Frame::new()
+                        .fill(crate::visual::Palette::SIDEBAR)
+                        .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+                        .inner_margin(egui::Margin::symmetric(if compact_layout { 14 } else { 24 }, 8)),
+                )
+                .show(ctx, |ui| {
+                    ui.horizontal_centered(|ui| {
+                        ui.vertical(|ui| {
+                            let (section, title, description) = match self.page {
+                                Page::Home => ("РАБОЧАЯ ОБЛАСТЬ", "Обзор системы", "Состояние компьютера и быстрые действия"),
+                                Page::Tweaks => ("ОПТИМИЗАЦИЯ", "Настройки Windows", "Управление параметрами и их состоянием"),
+                                Page::Ram => ("ПАМЯТЬ", "Помощник ОЗУ", "Мониторинг и управление приложениями"),
+                                Page::Hardware => ("МОНИТОРИНГ", "Оборудование", "Характеристики и текущая нагрузка"),
+                                Page::Maintenance => ("ОБСЛУЖИВАНИЕ", "Инструменты системы", "Очистка и управление автозагрузкой"),
+                                Page::History => ("ПРИЛОЖЕНИЕ", "История операций", "Последние действия и изменения"),
+                                Page::Settings => ("ПРИЛОЖЕНИЕ", "Настройки HertzTune", "Внешний вид и поведение приложения"),
+                            };
+                            ui.label(
+                                egui::RichText::new(section)
+                                    .size(crate::visual::t::KICKER)
+                                    .strong()
+                                    .color(crate::visual::Palette::CYAN),
+                            );
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    egui::RichText::new(title)
+                                        .size(18.0)
+                                        .strong()
+                                        .color(crate::visual::Palette::TEXT),
+                                );
+                                if !compact_layout {
+                                    ui.label(
+                                        egui::RichText::new(description)
+                                            .size(crate::visual::t::CAPTION)
+                                            .color(crate::visual::Palette::SUBTLE),
+                                    );
+                                }
+                            });
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            crate::visual::status_pill(
+                                ui,
+                                "ЛОКАЛЬНЫЙ РЕЖИМ",
+                                crate::visual::Palette::SUCCESS,
+                            );
+                            ui.add_space(10.0);
+                            ui.label(
+                                egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
+                                    .size(crate::visual::t::CAPTION)
+                                    .color(crate::visual::Palette::SUBTLE),
+                            );
+                        });
+                    });
+                });
+            // Навигация остаётся в боковой панели, ширина подстраивается под окно.
             egui::TopBottomPanel::bottom("hertztune_status")
                 .frame(
                     egui::Frame::new()
@@ -2376,7 +2434,7 @@ impl eframe::App for HertzTuneApp {
                     });
                 });
             egui::SidePanel::left("hertztune_sidebar")
-                .exact_width(232.0)
+                .exact_width(if ctx.screen_rect().width() < 980.0 { 188.0 } else { 232.0 })
                 .resizable(false)
                 .frame(
                     egui::Frame::new()
@@ -2481,7 +2539,7 @@ impl eframe::App for HertzTuneApp {
                 .frame(
                     egui::Frame::new()
                         .fill(crate::visual::Palette::CANVAS)
-                        .inner_margin(egui::Margin::symmetric(20, 12)),
+                        .inner_margin(egui::Margin::symmetric(if ctx.screen_rect().width() < 980.0 { 14 } else { 24 }, 14)),
                 )
                 .show(ctx, |ui| {
                     ui.set_opacity(transition.clamp(0.0, 1.0));
