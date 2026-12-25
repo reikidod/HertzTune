@@ -425,6 +425,7 @@ pub fn theme(accent: egui::Color32) -> egui::Visuals {
     visuals.widgets.active.corner_radius = egui::CornerRadius::same(9);
     visuals.widgets.active.bg_stroke.color = accent;
     visuals.widgets.active.fg_stroke.color = Palette::TEXT;
+    visuals.hyperlink_color = accent;
     visuals.selection.bg_fill = accent;
     visuals.selection.stroke.color = Palette::TEXT;
     visuals.window_stroke = egui::Stroke::new(1.0_f32, Palette::BORDER);
