@@ -74,11 +74,11 @@ impl HertzRender {
         };
 
         ui.painter()
-            .rect_filled(rect.shrink(1.0), egui::CornerRadius::same(8), fill);
+            .rect_filled(rect.shrink(1.0), egui::CornerRadius::same(10), fill);
         if selected {
             ui.painter().rect_stroke(
                 rect.shrink(1.0),
-                egui::CornerRadius::same(8),
+                egui::CornerRadius::same(10),
                 egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT),
                 egui::StrokeKind::Inside,
             );
@@ -101,10 +101,10 @@ impl HertzRender {
 
         if selected {
             let indicator = egui::Rect::from_min_size(
-                egui::pos2(rect.center().x - 18.0, rect.bottom() - 3.0),
-                egui::vec2(36.0, 2.0),
+                egui::pos2(rect.left() + 1.0, rect.center().y - 10.0),
+                egui::vec2(3.0, 20.0),
             );
-            ui.painter().rect_filled(indicator, 1.0, accent(ui));
+            ui.painter().rect_filled(indicator, 1.5, accent(ui));
         }
 
         let tooltip = match title {
@@ -291,16 +291,16 @@ pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER))
-        .corner_radius(egui::CornerRadius::same(15))
-        .inner_margin(egui::Margin::same(16))
+        .corner_radius(egui::CornerRadius::same(17))
+        .inner_margin(egui::Margin::same(18))
 }
 
 pub fn card_accent() -> egui::Frame {
     egui::Frame::new()
         .fill(Palette::SURFACE)
         .stroke(egui::Stroke::new(1.0_f32, Palette::BORDER_ACCENT))
-        .corner_radius(egui::CornerRadius::same(15))
-        .inner_margin(egui::Margin::same(18))
+        .corner_radius(egui::CornerRadius::same(17))
+        .inner_margin(egui::Margin::same(20))
 }
 
 pub fn eyebrow(ui: &mut egui::Ui, text: &str) {
