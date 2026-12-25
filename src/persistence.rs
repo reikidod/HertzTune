@@ -145,6 +145,7 @@ pub struct AppConfig {
     pub telemetry_interval_secs: u64,
     pub compact_mode: bool,
     pub animations_enabled: bool,
+    pub accent_index: u8,
 }
 
 impl Default for AppConfig {
@@ -154,6 +155,7 @@ impl Default for AppConfig {
             telemetry_interval_secs: 1,
             compact_mode: false,
             animations_enabled: true,
+            accent_index: 0,
         }
     }
 }
@@ -300,6 +302,7 @@ mod tests {
         assert_eq!(config.telemetry_interval_secs, 1);
         assert!(!config.compact_mode);
         assert!(config.animations_enabled);
+        assert_eq!(config.accent_index, 0);
     }
 
     #[test]
@@ -309,6 +312,7 @@ mod tests {
             telemetry_interval_secs: 3,
             compact_mode: true,
             animations_enabled: false,
+            accent_index: 2,
         };
         let encoded = serde_json::to_string(&config).expect("config should serialize");
         let decoded: super::AppConfig =
