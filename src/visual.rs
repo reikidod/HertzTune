@@ -5,10 +5,10 @@ pub struct Palette;
 
 pub fn accent_color(index: u8) -> egui::Color32 {
     match index {
-        1 => egui::Color32::from_rgb(67, 211, 199),
+        1 => egui::Color32::from_rgb(83, 207, 165),
         2 => egui::Color32::from_rgb(174, 133, 255),
         3 => egui::Color32::from_rgb(255, 166, 92),
-        _ => egui::Color32::from_rgb(112, 177, 255),
+        _ => egui::Color32::from_rgb(131, 226, 194),
     }
 }
 
@@ -26,17 +26,18 @@ fn accent(ui: &egui::Ui) -> egui::Color32 {
 }
 
 impl Palette {
-    pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(15, 19, 27);
-    pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(23, 29, 40);
-    pub const SURFACE_RAISED: egui::Color32 = egui::Color32::from_rgb(31, 39, 53);
-    pub const SURFACE_HOVER: egui::Color32 = egui::Color32::from_rgb(41, 52, 69);
-    pub const BORDER: egui::Color32 = egui::Color32::from_rgb(53, 66, 85);
-    pub const BORDER_STRONG: egui::Color32 = egui::Color32::from_rgb(83, 101, 127);
-    pub const BORDER_ACCENT: egui::Color32 = egui::Color32::from_rgb(49, 126, 222);
-    pub const BLUE: egui::Color32 = egui::Color32::from_rgb(112, 177, 255);
-    pub const BLUE_HOVER: egui::Color32 = egui::Color32::from_rgb(145, 195, 255);
-    pub const BLUE_SOFT: egui::Color32 = egui::Color32::from_rgb(29, 57, 91);
-    pub const CYAN: egui::Color32 = egui::Color32::from_rgb(67, 211, 199);
+    pub const CANVAS: egui::Color32 = egui::Color32::from_rgb(11, 17, 24);
+    pub const SIDEBAR: egui::Color32 = egui::Color32::from_rgb(13, 23, 33);
+    pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(17, 27, 36);
+    pub const SURFACE_RAISED: egui::Color32 = egui::Color32::from_rgb(21, 34, 43);
+    pub const SURFACE_HOVER: egui::Color32 = egui::Color32::from_rgb(27, 45, 54);
+    pub const BORDER: egui::Color32 = egui::Color32::from_rgb(38, 59, 70);
+    pub const BORDER_STRONG: egui::Color32 = egui::Color32::from_rgb(61, 91, 98);
+    pub const BORDER_ACCENT: egui::Color32 = egui::Color32::from_rgb(53, 185, 139);
+    pub const BLUE: egui::Color32 = egui::Color32::from_rgb(131, 226, 194);
+    pub const BLUE_HOVER: egui::Color32 = egui::Color32::from_rgb(157, 239, 211);
+    pub const BLUE_SOFT: egui::Color32 = egui::Color32::from_rgb(22, 55, 48);
+    pub const CYAN: egui::Color32 = egui::Color32::from_rgb(83, 207, 165);
     pub const SUCCESS: egui::Color32 = egui::Color32::from_rgb(83, 210, 148);
     pub const WARNING: egui::Color32 = egui::Color32::from_rgb(245, 194, 100);
     pub const DANGER: egui::Color32 = egui::Color32::from_rgb(248, 112, 119);
@@ -62,7 +63,7 @@ impl HertzRender {
 
     pub fn top_tab_item(ui: &mut egui::Ui, icon: &str, title: &str, selected: bool) -> bool {
         let (rect, response) =
-            ui.allocate_exact_size(egui::vec2(142.0, 42.0), egui::Sense::click());
+            ui.allocate_exact_size(egui::vec2(ui.available_width().min(204.0).max(142.0), 42.0), egui::Sense::click());
         let hover = ui.ctx().animate_bool_with_time(response.id, response.hovered(), 0.14);
         let fill = if selected {
             accent(ui).linear_multiply(0.22)
