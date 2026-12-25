@@ -2335,104 +2335,7 @@ impl eframe::App for HertzTuneApp {
             std::time::Duration::from_secs(1)
         });
         if self.risk_acknowledged {
-            egui::TopBottomPanel::top("hertztune_navigation")
-                .frame(
-                    egui::Frame::new()
-                        .fill(crate::visual::Palette::SURFACE)
-                        .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
-                        .inner_margin(egui::Margin::symmetric(22, 10)),
-                )
-                .show(ctx, |ui| {
-                    ui.vertical(|ui| {
-                        ui.horizontal(|ui| {
-                            ui.horizontal(|ui| {
-                                if let Some(logo) = &self.logo {
-                                    ui.add(egui::Image::new((logo.id(), egui::vec2(38.0, 38.0))));
-                                }
-                                ui.vertical(|ui| {
-                                    ui.label(
-                                        egui::RichText::new("HertzTune")
-                                            .size(15.0)
-                                            .strong()
-                                            .color(crate::visual::Palette::TEXT),
-                                    );
-                                    ui.label(
-                                        egui::RichText::new("WINDOWS PERFORMANCE SUITE")
-                                            .size(8.0)
-                                            .strong()
-                                            .color(crate::visual::Palette::MUTED),
-                                    );
-                                });
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                crate::visual::status_pill(
-                                    ui,
-                                    "●  ЛОКАЛЬНАЯ СЕССИЯ",
-                                    crate::visual::Palette::SUCCESS,
-                                );
-                            });
-                        });
-                        ui.add_space(9.0);
-                        ui.horizontal(|ui| {
-                            if crate::visual::HertzRender::top_tab_item(
-                                ui,
-                                "grid",
-                                "Обзор",
-                                self.page == Page::Home,
-                            ) {
-                                self.navigate(Page::Home);
-                            }
-                            if crate::visual::HertzRender::top_tab_item(
-                                ui,
-                                "sliders",
-                                "Оптимизация",
-                                self.page == Page::Tweaks,
-                            ) {
-                                self.navigate(Page::Tweaks);
-                            }
-                            if crate::visual::HertzRender::top_tab_item(
-                                ui,
-                                "ram",
-                                "ОЗУ",
-                                self.page == Page::Ram,
-                            ) {
-                                self.navigate(Page::Ram);
-                            }
-                            if crate::visual::HertzRender::top_tab_item(
-                                ui,
-                                "cpu",
-                                "Оборудование",
-                                self.page == Page::Hardware,
-                            ) {
-                                self.navigate(Page::Hardware);
-                            }
-                            if crate::visual::HertzRender::top_tab_item(
-                                ui,
-                                "wrench",
-                                "Обслуживание",
-                                self.page == Page::Maintenance,
-                            ) {
-                                self.navigate(Page::Maintenance);
-                            }
-                            if crate::visual::HertzRender::top_tab_item(
-                                ui,
-                                "history",
-                                "Журнал",
-                                self.page == Page::History,
-                            ) {
-                                self.navigate(Page::History);
-                            }
-                            if crate::visual::HertzRender::top_tab_item(
-                                ui,
-                                "settings",
-                                "Настройки",
-                                self.page == Page::Settings,
-                            ) {
-                                self.navigate(Page::Settings);
-                            }
-                        });
-                    });
-                });
+            // Навигация перенесена в боковую панель в стиле FrameRAM.
             egui::TopBottomPanel::bottom("hertztune_status")
                 .frame(
                     egui::Frame::new()
@@ -2561,7 +2464,96 @@ impl eframe::App for HertzTuneApp {
                                 ui.label(format!(
                                     "Реестр: {}\\{}\\{}",
                                     match tweak.hive {
-                                        crate::model::RegistryHive::CurrentUser => "HKCU",
+                                        crate::model::Registry            egui::SidePanel::left("hertztune_sidebar")
+                .exact_width(232.0)
+                .resizable(false)
+                .frame(
+                    egui::Frame::new()
+                        .fill(crate::visual::Palette::SIDEBAR)
+                        .stroke(egui::Stroke::new(1.0_f32, crate::visual::Palette::BORDER))
+                        .inner_margin(egui::Margin::same(14)),
+                )
+                .show(ctx, |ui| {
+                    ui.vertical(|ui| {
+                        ui.add_space(5.0);
+                        ui.horizontal(|ui| {
+                            if let Some(logo) = &self.logo {
+                                ui.add(egui::Image::new((logo.id(), egui::vec2(38.0, 38.0))));
+                            }
+                            ui.vertical(|ui| {
+                                ui.label(
+                                    egui::RichText::new("HertzTune")
+                                        .size(19.0)
+                                        .strong()
+                                        .color(crate::visual::Palette::TEXT),
+                                );
+                                ui.label(
+                                    egui::RichText::new("SYSTEM CONTROL")
+                                        .size(9.0)
+                                        .strong()
+                                        .color(crate::visual::Palette::CYAN),
+                                );
+                            });
+                        });
+                        ui.add_space(22.0);
+                        crate::visual::eyebrow(ui, "РАБОЧАЯ ОБЛАСТЬ");
+                        ui.add_space(8.0);
+                        if crate::visual::HertzRender::top_tab_item(ui, "grid", "Обзор", self.page == Page::Home) {
+                            self.navigate(Page::Home);
+                        }
+                        if crate::visual::HertzRender::top_tab_item(ui, "sliders", "Оптимизация", self.page == Page::Tweaks) {
+                            self.navigate(Page::Tweaks);
+                        }
+                        if crate::visual::HertzRender::top_tab_item(ui, "ram", "ОЗУ", self.page == Page::Ram) {
+                            self.navigate(Page::Ram);
+                        }
+                        if crate::visual::HertzRender::top_tab_item(ui, "cpu", "Оборудование", self.page == Page::Hardware) {
+                            self.navigate(Page::Hardware);
+                        }
+                        if crate::visual::HertzRender::top_tab_item(ui, "wrench", "Обслуживание", self.page == Page::Maintenance) {
+                            self.navigate(Page::Maintenance);
+                        }
+                        ui.add_space(12.0);
+                        ui.separator();
+                        ui.add_space(8.0);
+                        crate::visual::eyebrow(ui, "ПРИЛОЖЕНИЕ");
+                        ui.add_space(8.0);
+                        if crate::visual::HertzRender::top_tab_item(ui, "history", "Журнал", self.page == Page::History) {
+                            self.navigate(Page::History);
+                        }
+                        if crate::visual::HertzRender::top_tab_item(ui, "settings", "Настройки", self.page == Page::Settings) {
+                            self.navigate(Page::Settings);
+                        }
+                        ui.add_space(12.0);
+                        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+                            crate::visual::card().show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("●")
+                                            .color(crate::visual::Palette::SUCCESS)
+                                            .size(10.0),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new("Состояние системы")
+                                            .strong()
+                                            .color(crate::visual::Palette::TEXT),
+                                    );
+                                });
+                                ui.add_space(8.0);
+                                crate::visual::metric(ui, "ПРОЦЕССОР", &self.monitor.cpu_label(), None);
+                                ui.add_space(8.0);
+                                crate::visual::metric(ui, "ОПЕРАТИВНАЯ ПАМЯТЬ", &self.monitor.memory_label(), None);
+                                ui.add_space(10.0);
+                                ui.label(
+                                    egui::RichText::new(format!("Версия {}", env!("CARGO_PKG_VERSION")))
+                                        .size(crate::visual::t::KICKER)
+                                        .color(crate::visual::Palette::SUBTLE),
+                                );
+                            });
+                        });
+                    });
+                });
+Hive::CurrentUser => "HKCU",
                                         crate::model::RegistryHive::LocalMachine => "HKLM",
                                     },
                                     tweak.key_path,
